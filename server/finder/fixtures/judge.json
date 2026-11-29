@@ -1,0 +1,17 @@
+{
+  "tools": [],
+  "output": {
+    "judgments": [
+      {
+        "pairId": "R1-P1",
+        "winner": "A",
+        "confidence": 0.72,
+        "reasons": [
+          "A has a described workaround in two independent sources; B's pain is mostly venting.",
+          "A's crowdedness is 2 versus 4 for B."
+        ],
+        "citedEvidenceIds": ["E-pain-001", "E-insider-002"]
+      }
+    ]
+  }
+}

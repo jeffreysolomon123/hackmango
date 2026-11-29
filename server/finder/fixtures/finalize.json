@@ -1,0 +1,63 @@
+{
+  "tools": [],
+  "output": {
+    "finalists": [
+      {
+        "candidateId": "C-A-01",
+        "rank": 1,
+        "recommended": true,
+        "oneLiner": "Street-level flood alerts, minutes after the water rises.",
+        "who": "Ground-floor renters on low-lying streets",
+        "today": "A neighbour posts river photos in a WhatsApp group",
+        "whyUnsolved": "Official alerts are city-wide and follow an hourly gauge feed.",
+        "topEvidenceIds": ["E-pain-001", "E-insider-002", "E-pain-002"],
+        "noveltyNote": "Closest projects (FloodNet, RiverWatch) stop at dashboards; none alert residents by SMS.",
+        "crowdedness": 2,
+        "hackathonFit": [
+          { "criterion": "Impact", "fit": "Clear victim, measurable minutes saved." },
+          { "criterion": "Sponsor API use", "fit": "Relay SMS both ways and Mapline for the block map." }
+        ],
+        "feasibility": { "hoursNeeded": 22, "fitsHoursAvailable": true, "notes": "SMS webhook, simple risk rule, one map view." },
+        "demoGoldenPath": "A judge texts \"gauge 4.2\" to the demo number, three blocks turn red on the map, and an alert lands on their phone.",
+        "risks": ["Fake readings need a simple trust rule.", "Live SMS during the demo depends on venue signal."],
+        "whyThisRank": "Strongest evidence with real workarounds, lowest crowdedness, and the most watchable demo."
+      },
+      {
+        "candidateId": "C-C-02",
+        "rank": 2,
+        "recommended": false,
+        "oneLiner": "Storm wellness checks that never knock the same door twice.",
+        "who": "Volunteer coordinators after storms",
+        "today": "A shared spreadsheet updated by phone calls",
+        "whyUnsolved": "Volunteer platforms track sign-ups, not street-level progress.",
+        "topEvidenceIds": ["E-pain-004", "E-insider-001"],
+        "noveltyNote": "Volunteer tools are common, but none track route progress by text.",
+        "crowdedness": 3,
+        "hackathonFit": [{ "criterion": "Impact", "fit": "Saves volunteer hours in the first day after a storm." }],
+        "feasibility": { "hoursNeeded": 20, "fitsHoursAvailable": true, "notes": "Route assignment plus text replies." },
+        "demoGoldenPath": "A coordinator assigns two teams, a volunteer texts \"done 12-40 Elm\", and the street turns green for everyone.",
+        "risks": ["Less emotional hook than a flood alert."],
+        "whyThisRank": "Strong workaround evidence and your direct access to coordinators; slightly more crowded."
+      },
+      {
+        "candidateId": "C-C-01",
+        "rank": 3,
+        "recommended": false,
+        "oneLiner": "Food-pantry stock as a live departures board.",
+        "who": "Families using food pantries",
+        "today": "Travelling across town and hoping",
+        "whyUnsolved": "Resource maps show places, not live stock.",
+        "topEvidenceIds": ["E-pain-006", "E-sat-002"],
+        "noveltyNote": "Static resource maps are common; live stock by SMS is not.",
+        "crowdedness": 3,
+        "hackathonFit": [{ "criterion": "Originality", "fit": "Fresh analogy judges understand instantly." }],
+        "feasibility": { "hoursNeeded": 18, "fitsHoursAvailable": true, "notes": "SMS updates and one public board." },
+        "demoGoldenPath": "A volunteer texts \"formula out\", and the public board flips formula to red within seconds.",
+        "risks": ["Thinner evidence (one GitHub issue)."],
+        "whyThisRank": "Easy to build and demo, but weaker evidence than the top two."
+      }
+    ],
+    "viability": null,
+    "sharpenedStatement": null
+  }
+}

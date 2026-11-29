@@ -1,0 +1,44 @@
+{
+  "tools": [
+    { "tool": "WebSearch", "summary": "open river gauge API 2026 minute data" },
+    { "tool": "WebSearch", "summary": "SMS price drop 2026 civic" }
+  ],
+  "output": {
+    "lens": "whynow",
+    "items": [
+      {
+        "id": "E-whynow-001",
+        "lens": "whynow",
+        "sourceType": "news",
+        "url": "https://www.example-gov-tech.com/2026/05/state-opens-15-minute-gauge-data",
+        "title": "State opens 15-minute river gauge data",
+        "quote": "Gauge readings will be published every 15 minutes through a public API.",
+        "date": "2026-05-08",
+        "summary": "Fresher public data makes near-real-time flood scoring feasible for small teams.",
+        "who": null,
+        "situation": null,
+        "workaround": null,
+        "recurrence": null,
+        "verified": null
+      },
+      {
+        "id": "E-whynow-002",
+        "lens": "whynow",
+        "sourceType": "news",
+        "url": "https://www.example-telecom-news.com/2026/02/a2p-sms-prices-fall",
+        "title": "Application SMS prices fall 40% for registered civic senders",
+        "quote": "Registered civic senders now pay under a cent per message.",
+        "date": "2026-02-20",
+        "summary": "SMS alerts to whole neighbourhoods became cheap enough for volunteer groups.",
+        "who": null,
+        "situation": null,
+        "workaround": null,
+        "recurrence": null,
+        "verified": null
+      }
+    ],
+    "weak": true,
+    "clicheList": [],
+    "whiteSpace": []
+  }
+}

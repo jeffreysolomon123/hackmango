@@ -1,0 +1,80 @@
+{
+  "tools": [],
+  "output": {
+    "generator": "A",
+    "candidates": [
+      {
+        "id": "C-A-01",
+        "title": "Flood alerts arrive after the water",
+        "statement": "Ground-floor renters on low streets struggle with late flood warnings because official alerts follow an hourly gauge feed; today they watch a neighbour's photos in a WhatsApp group.",
+        "who": "Ground-floor renters on low-lying streets",
+        "currentWorkaround": "Neighbour posts river photos in a WhatsApp group",
+        "whyUnsolved": "County alerts are city-wide and tied to hourly gauge updates.",
+        "angleNote": "Block-level alerts driven by resident readings, not a city-wide broadcast.",
+        "defaultApproach": null,
+        "evidenceIds": ["E-pain-001", "E-pain-002", "E-insider-002"],
+        "source": { "generator": "A", "lens": "pain+insider", "selfReportedTypicality": 0.08 }
+      },
+      {
+        "id": "C-A-02",
+        "title": "Texting warnings to neighbours without smartphones",
+        "statement": "Flood-response volunteers in mixed-age neighbourhoods struggle to warn older members because those members only use plain SMS; today a volunteer phones them one by one.",
+        "who": "Volunteer coordinators with older members",
+        "currentWorkaround": "Phoning each person during the storm",
+        "whyUnsolved": "Alert apps assume smartphones; group SMS tools have no notion of risk.",
+        "angleNote": "SMS-first, no app, routed by street risk.",
+        "defaultApproach": null,
+        "evidenceIds": ["E-insider-003", "E-insider-001"],
+        "source": { "generator": "A", "lens": "insider", "selfReportedTypicality": 0.05 }
+      },
+      {
+        "id": "C-A-03",
+        "title": "Storm teams knock the same doors twice",
+        "statement": "Volunteer coordinators after storms struggle to know which streets were already checked because updates arrive by phone into a stale spreadsheet; today they re-send teams to be safe.",
+        "who": "Volunteer coordinators",
+        "currentWorkaround": "Shared spreadsheet updated by phone calls",
+        "whyUnsolved": "Generic volunteer tools track sign-ups, not street-level progress.",
+        "angleNote": "Teams mark streets done by replying to a text, so the map stays live.",
+        "defaultApproach": null,
+        "evidenceIds": ["E-pain-004", "E-insider-001"],
+        "source": { "generator": "A", "lens": "pain", "selfReportedTypicality": 0.09 }
+      },
+      {
+        "id": "C-A-04",
+        "title": "Which upstream gauge actually predicts my street",
+        "statement": "Residents of flood-prone streets struggle to judge danger because the relevant gauge is miles upstream and unlabelled; today they check that gauge page by hand.",
+        "who": "Residents of flood-prone streets",
+        "currentWorkaround": "Manually checking an upstream gauge page",
+        "whyUnsolved": "Gauge data is published per station, not per street.",
+        "angleNote": "Map each street to the gauge that predicts it, learned from residents.",
+        "defaultApproach": null,
+        "evidenceIds": ["E-insider-002", "E-pain-002"],
+        "source": { "generator": "A", "lens": "insider", "selfReportedTypicality": 0.04 }
+      },
+      {
+        "id": "C-A-05",
+        "title": "Cooling centres full before you arrive",
+        "statement": "Older residents without air conditioning struggle to reach an open cooling centre because capacity is not published; today they call a busy hotline or walk and hope.",
+        "who": "Older residents without air conditioning",
+        "currentWorkaround": "Calling the city hotline",
+        "whyUnsolved": "Capacity is tracked internally in spreadsheets.",
+        "angleNote": "Staff update capacity by SMS; residents text a postcode to get the nearest open one.",
+        "defaultApproach": null,
+        "evidenceIds": ["E-pain-003"],
+        "source": { "generator": "A", "lens": "pain", "selfReportedTypicality": 0.12 }
+      },
+      {
+        "id": "C-A-06",
+        "title": "Medication fridges during long outages",
+        "statement": "People with refrigerated medication struggle during multi-hour outages because they cannot tell how long their medication stays safe; today they guess.",
+        "who": "People with refrigerated medication",
+        "currentWorkaround": "Guessing; sometimes going to a pharmacy",
+        "whyUnsolved": "Outage maps give no medical guidance.",
+        "angleNote": "Outage-aware guidance tied to the user's specific medication.",
+        "defaultApproach": null,
+        "evidenceIds": ["E-pain-007"],
+        "source": { "generator": "A", "lens": "pain", "selfReportedTypicality": 0.07 }
+      }
+    ]
+  }
+}

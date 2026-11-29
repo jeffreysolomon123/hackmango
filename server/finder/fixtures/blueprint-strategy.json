@@ -1,0 +1,7 @@
+{
+  "tools": [
+    { "tool": "WebSearch", "summary": "sponsor API rate limits free tier" },
+    { "tool": "WebFetch", "summary": "docs: quickstart and pricing page" }
+  ],
+  "output": null
+}

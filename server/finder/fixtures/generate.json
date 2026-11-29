@@ -1,0 +1,80 @@
+{
+  "tools": [],
+  "output": {
+    "generator": "{{part}}",
+    "candidates": [
+      {
+        "id": "C-{{part}}-01",
+        "title": "Late flood warnings on low streets",
+        "statement": "Renters on low streets struggle with flood warnings that arrive late because alerts follow an hourly feed; today they rely on a neighbour's photos.",
+        "who": "Renters on low streets",
+        "currentWorkaround": "Neighbour photos in a group chat",
+        "whyUnsolved": "Alerts are city-wide and slow.",
+        "angleNote": "Contrarian: skip the map entirely; the product is one text at the right moment.",
+        "defaultApproach": null,
+        "evidenceIds": ["E-pain-001"],
+        "source": { "generator": "{{part}}", "lens": "all", "selfReportedTypicality": 0.2 }
+      },
+      {
+        "id": "C-{{part}}-02",
+        "title": "Volunteers can't see which streets are done",
+        "statement": "Storm volunteer coordinators struggle to avoid double-checking streets because progress is phoned into a spreadsheet; today they re-send teams.",
+        "who": "Volunteer coordinators",
+        "currentWorkaround": "Spreadsheet and phone calls",
+        "whyUnsolved": "No tool tracks street-level progress.",
+        "angleNote": "The skeptical buyer: coordinators would pay to stop wasting volunteer hours.",
+        "defaultApproach": null,
+        "evidenceIds": ["E-pain-004"],
+        "source": { "generator": "{{part}}", "lens": "pain", "selfReportedTypicality": 0.08 }
+      },
+      {
+        "id": "C-{{part}}-03",
+        "title": "Pantry trips for items already gone",
+        "statement": "Families using food pantries struggle to know stock before travelling because only hours are posted; today they travel and hope.",
+        "who": "Families using food pantries",
+        "currentWorkaround": "Travelling and hoping",
+        "whyUnsolved": "Pantries have no quick way to publish stock.",
+        "angleNote": "Volunteers update stock in one text; no app to install.",
+        "defaultApproach": null,
+        "evidenceIds": ["E-pain-006"],
+        "source": { "generator": "{{part}}", "lens": "pain", "selfReportedTypicality": 0.07 }
+      },
+      {
+        "id": "C-{{part}}-04",
+        "title": "Boil-water notices nobody can read",
+        "statement": "Non-English households struggle to learn of boil-water notices because they go out in one language; today leaders translate by hand.",
+        "who": "Non-English households",
+        "currentWorkaround": "Hand translation by community leaders",
+        "whyUnsolved": "One notice, one channel.",
+        "angleNote": "Language chosen once by reply; notices arrive translated.",
+        "defaultApproach": null,
+        "evidenceIds": ["E-pain-005"],
+        "source": { "generator": "{{part}}", "lens": "pain", "selfReportedTypicality": 0.09 }
+      },
+      {
+        "id": "C-{{part}}-05",
+        "title": "Cooling-centre trips that end at a full door",
+        "statement": "Older residents struggle to find room in cooling centres because capacity is hidden; today they call a busy hotline.",
+        "who": "Older residents",
+        "currentWorkaround": "Busy hotline",
+        "whyUnsolved": "Capacity is internal.",
+        "angleNote": "Capacity by SMS from staff, nearest open centre by SMS to residents.",
+        "defaultApproach": null,
+        "evidenceIds": ["E-pain-003"],
+        "source": { "generator": "{{part}}", "lens": "pain", "selfReportedTypicality": 0.12 }
+      },
+      {
+        "id": "C-{{part}}-06",
+        "title": "Outage guidance for medication fridges",
+        "statement": "People with refrigerated medication struggle during outages because nobody tells them how long it stays safe; today they guess.",
+        "who": "People with refrigerated medication",
+        "currentWorkaround": "Guessing",
+        "whyUnsolved": "Outage tools ignore medical needs.",
+        "angleNote": "Outage alerts that know what is in your fridge.",
+        "defaultApproach": null,
+        "evidenceIds": ["E-pain-007"],
+        "source": { "generator": "{{part}}", "lens": "pain", "selfReportedTypicality": 0.06 }
+      }
+    ]
+  }
+}

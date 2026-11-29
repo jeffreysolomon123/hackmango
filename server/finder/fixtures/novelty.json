@@ -1,0 +1,27 @@
+{
+  "tools": [
+    { "tool": "WebSearch", "summary": "site:devpost.com {{part}} similar project" },
+    { "tool": "WebSearch", "summary": "site:github.com similar open source tool" },
+    { "tool": "WebSearch", "summary": "site:producthunt.com alternative" }
+  ],
+  "output": {
+    "candidateId": "{{part}}",
+    "similar": [
+      {
+        "url": "https://github.com/example-org/floodnet",
+        "name": "FloodNet",
+        "similarity": 0.45,
+        "whatTheyDoDifferently": "City-wide sensor network and dashboard; no resident alerts or SMS."
+      },
+      {
+        "url": "https://devpost.com/software/example-flood-dashboard",
+        "name": "RiverWatch (hackathon 2024)",
+        "similarity": 0.35,
+        "whatTheyDoDifferently": "Dashboard only; nobody is notified."
+      }
+    ],
+    "crowdedness": 2,
+    "gapNote": "Existing work stops at data or dashboards; nobody closes the loop to the person at risk by plain SMS.",
+    "sharperAngles": []
+  }
+}

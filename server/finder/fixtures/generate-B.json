@@ -1,0 +1,80 @@
+{
+  "tools": [],
+  "output": {
+    "generator": "B",
+    "candidates": [
+      {
+        "id": "C-B-01",
+        "title": "Residents as the missing flood sensors",
+        "statement": "Ground-floor residents near rivers struggle with warnings that arrive too late because public gauges report every 15-60 minutes; today they rely on neighbours' photos.",
+        "who": "Residents near small rivers",
+        "currentWorkaround": "Neighbour photos in group chats",
+        "whyUnsolved": "Nobody fuses resident readings with the official feed.",
+        "angleNote": "Two-way SMS turns residents into gauges; the new 15-minute feed confirms them.",
+        "defaultApproach": null,
+        "evidenceIds": ["E-sponsor-002", "E-whynow-001", "E-pain-001"],
+        "source": { "generator": "B", "lens": "sponsor+whynow", "selfReportedTypicality": 0.06 }
+      },
+      {
+        "id": "C-B-02",
+        "title": "Nearest open cooling centre within walking time",
+        "statement": "Heat-vulnerable residents struggle to find a cooling centre they can walk to in time because maps show distance, not walking time or capacity; today they pick the closest pin.",
+        "who": "Heat-vulnerable residents",
+        "currentWorkaround": "Picking the closest pin on a static map",
+        "whyUnsolved": "Walking isochrones only just shipped; capacity is never published.",
+        "angleNote": "Walking-time areas plus live capacity, answered by text.",
+        "defaultApproach": null,
+        "evidenceIds": ["E-sponsor-001", "E-pain-003"],
+        "source": { "generator": "B", "lens": "sponsor", "selfReportedTypicality": 0.09 }
+      },
+      {
+        "id": "C-B-03",
+        "title": "Texting only the blocks at risk",
+        "statement": "Neighbourhood groups struggle to warn only the streets in danger because SMS tools blast everyone; today they over-alert until people mute the group.",
+        "who": "Neighbourhood emergency groups",
+        "currentWorkaround": "Broadcasting to everyone",
+        "whyUnsolved": "Polygon-targeted SMS is a frequent but unbuilt request.",
+        "angleNote": "Geo-targeted SMS by risk polygon, built from geocoding plus two-way SMS.",
+        "defaultApproach": null,
+        "evidenceIds": ["E-sponsor-003", "E-whynow-002"],
+        "source": { "generator": "B", "lens": "sponsor+whynow", "selfReportedTypicality": 0.07 }
+      },
+      {
+        "id": "C-B-04",
+        "title": "Flood alerts arrive after the water does",
+        "statement": "Renters on low streets struggle with flood warnings that come late because alerts follow an hourly feed; today a neighbour posts photos in a chat.",
+        "who": "Renters on low streets",
+        "currentWorkaround": "Neighbour photos in a chat",
+        "whyUnsolved": "Official alerts are city-wide and slow.",
+        "angleNote": "Fresher open data plus resident reports.",
+        "defaultApproach": null,
+        "evidenceIds": ["E-pain-001", "E-whynow-001"],
+        "source": { "generator": "B", "lens": "whynow", "selfReportedTypicality": 0.18 }
+      },
+      {
+        "id": "C-B-05",
+        "title": "Cheap SMS makes volunteer alerts viable",
+        "statement": "Small volunteer groups struggle to afford alerting their whole area because SMS used to cost too much; today they rely on free group chats that miss people.",
+        "who": "Small volunteer groups",
+        "currentWorkaround": "Free group chats",
+        "whyUnsolved": "Price drop is recent; tools have not caught up.",
+        "angleNote": "Volunteer-run SMS alerting at civic rates.",
+        "defaultApproach": null,
+        "evidenceIds": ["E-whynow-002"],
+        "source": { "generator": "B", "lens": "whynow", "selfReportedTypicality": 0.11 }
+      },
+      {
+        "id": "C-B-06",
+        "title": "Boil-water notices in the right language",
+        "statement": "Non-English households struggle to learn about boil-water notices in time because notices go out in one language; today community leaders translate and forward by hand.",
+        "who": "Non-English-speaking households",
+        "currentWorkaround": "Community leaders translate and forward",
+        "whyUnsolved": "Utilities publish one notice on one channel.",
+        "angleNote": "Two-way SMS where residents reply with their language once.",
+        "defaultApproach": null,
+        "evidenceIds": ["E-pain-005", "E-sponsor-002"],
+        "source": { "generator": "B", "lens": "sponsor", "selfReportedTypicality": 0.1 }
+      }
+    ]
+  }
+}

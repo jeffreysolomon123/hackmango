@@ -1,0 +1,8 @@
+{
+  "tools": [
+    { "tool": "WebFetch", "summary": "docs: SDK reference for the matching endpoint" },
+    { "tool": "WebSearch", "summary": "better-sqlite3 node 20 windows install" },
+    { "tool": "WebFetch", "summary": "github.com: example project structure" }
+  ],
+  "output": null
+}

@@ -1,0 +1,598 @@
+@import 'tailwindcss';
+
+/* Variable Satoshi (300-900), self-hosted. The static weights lack tabular figures; this file has them. */
+@font-face {
+  font-family: 'Satoshi';
+  src:
+    url('/fonts/Satoshi-Variable.woff2') format('woff2'),
+    url('/fonts/Satoshi-Variable.woff') format('woff');
+  font-weight: 300 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* ------------------------------------------------------------------
+   hackmate design tokens
+   Tailwind's default scales are reset, so utilities can only use
+   these tokens. Every token is also a plain CSS variable on :root.
+   ------------------------------------------------------------------ */
+@theme {
+  /* colour: neutral canvas with a slight warm tint, 3 surface levels */
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+  --color-bg: #0c0c0a;
+  --color-surface-1: #121210;
+  --color-surface-2: #191916;
+  --color-surface-3: #21211d;
+  --color-line: rgb(236 236 220 / 0.08);
+  --color-line-strong: rgb(236 236 220 / 0.14);
+  --color-fg: #ecece4;
+  --color-fg-2: #a3a399;
+  --color-fg-3: #8a8a81;
+  /* the one accent: silver */
+  --color-accent: #e3e3e3;
+  --color-accent-hover: #e9e9e9;
+  --color-accent-press: #cccccc;
+  --color-accent-fg: #121210;
+  --color-accent-dim: rgb(227 227 227 / 0.12);
+  /* muted status: used as dots or text colour only */
+  --color-ok: #84b08a;
+  --color-warn: #d0a65e;
+  --color-err: #d97c6a;
+  --color-err-dim: rgb(217 124 106 / 0.1);
+
+  /* type: Satoshi only, plus mono for paths/code/metadata */
+  --font-*: initial;
+  --font-sans: 'Satoshi', 'Helvetica Neue', Arial, sans-serif;
+  --font-mono: 'Cascadia Mono', 'SF Mono', 'JetBrains Mono', Consolas, monospace;
+
+  /* exactly six sizes */
+  --text-*: initial;
+  --text-xs: 12px;
+  --text-xs--line-height: 16px;
+  --text-sm: 13px;
+  --text-sm--line-height: 20px;
+  --text-base: 14px;
+  --text-base--line-height: 22px;
+  --text-lg: 18px;
+  --text-lg--line-height: 24px;
+  --text-xl: 28px;
+  --text-xl--line-height: 32px;
+  --text-display: 56px;
+  --text-display--line-height: 56px;
+
+  --tracking-*: initial;
+  --tracking-tight: -0.02em;
+  --tracking-normal: 0;
+  --tracking-label: 0.08em;
+
+  /* 4px grid: p-1 = 4px, p-2 = 8px, ... */
+  --spacing: 4px;
+
+  /* radii: small scale, 12px max */
+  --radius-*: initial;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-full: 9999px;
+
+  /* elevation: hairlines + inner highlight; a real shadow only for floating layers */
+  --shadow-*: initial;
+  --shadow-hi: inset 0 1px 0 rgb(255 255 255 / 0.035);
+  --shadow-pop: 0 16px 40px -12px rgb(0 0 0 / 0.7), 0 0 0 1px rgb(0 0 0 / 0.3);
+
+  /* motion */
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-spin: spin 800ms linear infinite;
+}
+
+:root {
+  --dur-fast: 160ms;
+  --dur-base: 200ms;
+  --dur-slow: 240ms;
+  --sidebar-w: 248px;
+  /* barely-there neutral wash: a touch lighter at the top, fading into the canvas */
+  /* soft neutral glow from the content panel's top-left corner */
+  --panel-glow: radial-gradient(120% 70% at 0% 0%, rgb(236 236 220 / 0.055) 0%, rgb(236 236 220 / 0.02) 35%, transparent 65%);
+  --sidebar-gradient: linear-gradient(180deg, rgb(236 236 220 / 0.06) 0%, rgb(236 236 220 / 0.025) 50%, transparent 100%);
+  --sidebar-w-collapsed: 56px;
+  --topbar-h: 48px;
+  --ruler-h: 36px;
+}
+
+/* ------------------------------------------------------------------ base */
+html {
+  color-scheme: dark;
+  background: var(--color-bg);
+}
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-fg);
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  line-height: var(--text-base--line-height);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+::selection {
+  background: var(--color-accent);
+  color: var(--color-accent-fg);
+}
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+code,
+kbd,
+samp,
+pre {
+  font-family: var(--font-mono);
+}
+
+/* Satoshi must never fail silently. main.tsx sets this attribute if it didn't load. */
+html[data-font-missing]::before {
+  content: 'Satoshi failed to load. The UI is using a fallback font.';
+  position: fixed;
+  inset: auto 16px 16px auto;
+  z-index: 100;
+  padding: 8px 12px;
+  border: 1px solid var(--color-err);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-2);
+  color: var(--color-err);
+  font: 500 12px/16px var(--font-mono);
+}
+
+/* one considered page-load reveal: short stagger, no bounce */
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+.reveal > * {
+  animation: reveal var(--dur-slow) var(--ease-out) both;
+}
+.reveal > :nth-child(2) { animation-delay: 40ms; }
+.reveal > :nth-child(3) { animation-delay: 80ms; }
+.reveal > :nth-child(4) { animation-delay: 120ms; }
+.reveal > :nth-child(5) { animation-delay: 160ms; }
+.reveal > :nth-child(n + 6) { animation-delay: 200ms; }
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ------------------------------------------------------------------ components
+   Component states live here so hover / focus / active can also be forced
+   with data-force="…" for the styleguide. */
+@layer components {
+  .label {
+    font-size: var(--text-xs);
+    line-height: var(--text-xs--line-height);
+    font-weight: 500;
+    letter-spacing: var(--tracking-label);
+    text-transform: uppercase;
+    color: var(--color-fg-3);
+  }
+
+  /* buttons */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 32px;
+    padding: 0 12px;
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    font-size: var(--text-sm);
+    line-height: 1;
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+    transition:
+      background-color var(--dur-fast) var(--ease-out),
+      border-color var(--dur-fast) var(--ease-out),
+      color var(--dur-fast) var(--ease-out);
+  }
+  .btn-sm {
+    height: 28px;
+    padding: 0 8px;
+    gap: 6px;
+    font-size: var(--text-xs);
+  }
+  .btn-icon {
+    width: 32px;
+    padding: 0;
+  }
+  .btn-icon.btn-sm {
+    width: 28px;
+  }
+  .btn[data-force='focus'] {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+  .btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.4;
+  }
+  .btn[aria-busy='true'] {
+    cursor: progress;
+    opacity: 1;
+  }
+
+  .btn-primary {
+    background: var(--color-accent);
+    color: var(--color-accent-fg);
+    font-weight: 700;
+  }
+  .btn-primary:hover:not(:disabled),
+  .btn-primary[data-force='hover'] {
+    background: var(--color-accent-hover);
+  }
+  .btn-primary:active:not(:disabled),
+  .btn-primary[data-force='active'] {
+    background: var(--color-accent-press);
+  }
+
+  .btn-secondary {
+    background: var(--color-surface-2);
+    border-color: var(--color-line-strong);
+    color: var(--color-fg);
+    box-shadow: var(--shadow-hi);
+  }
+  .btn-secondary:hover:not(:disabled),
+  .btn-secondary[data-force='hover'] {
+    background: var(--color-surface-3);
+  }
+  .btn-secondary:active:not(:disabled),
+  .btn-secondary[data-force='active'] {
+    background: var(--color-surface-2);
+    border-color: var(--color-fg-3);
+  }
+
+  .btn-ghost {
+    background: transparent;
+    color: var(--color-fg-2);
+  }
+  .btn-ghost:hover:not(:disabled),
+  .btn-ghost[data-force='hover'] {
+    background: var(--color-surface-2);
+    color: var(--color-fg);
+  }
+  .btn-ghost:active:not(:disabled),
+  .btn-ghost[data-force='active'] {
+    background: var(--color-surface-3);
+    color: var(--color-fg);
+  }
+
+  .btn-danger {
+    background: transparent;
+    border-color: var(--color-line-strong);
+    color: var(--color-err);
+  }
+  .btn-danger:hover:not(:disabled),
+  .btn-danger[data-force='hover'] {
+    background: var(--color-err-dim);
+    border-color: var(--color-err);
+  }
+  .btn-danger:active:not(:disabled),
+  .btn-danger[data-force='active'] {
+    background: transparent;
+  }
+
+  /* inputs and selects */
+  .input {
+    width: 100%;
+    height: 32px;
+    padding: 0 10px;
+    border: 1px solid var(--color-line-strong);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface-2);
+    color: var(--color-fg);
+    font-size: var(--text-sm);
+    transition:
+      border-color var(--dur-fast) var(--ease-out),
+      background-color var(--dur-fast) var(--ease-out);
+  }
+  .input::placeholder {
+    color: var(--color-fg-3);
+  }
+  .input:hover:not(:disabled):not(:focus),
+  .input[data-force='hover'] {
+    border-color: rgb(236 236 220 / 0.22);
+  }
+  .input:focus,
+  .input[data-force='focus'] {
+    outline: none;
+    border-color: var(--color-accent);
+    box-shadow: 0 0 0 3px var(--color-accent-dim);
+  }
+  .input:disabled {
+    cursor: not-allowed;
+    background: transparent;
+    color: var(--color-fg-3);
+  }
+  .input[aria-invalid='true'] {
+    border-color: var(--color-err);
+  }
+  .input[aria-invalid='true']:focus {
+    box-shadow: 0 0 0 3px var(--color-err-dim);
+  }
+  .textarea {
+    height: auto;
+    min-height: 64px;
+    padding: 8px 10px;
+    line-height: var(--text-sm--line-height);
+    resize: vertical;
+  }
+  .input-sm {
+    height: 28px;
+    font-size: var(--text-xs);
+  }
+  .select {
+    appearance: none;
+    padding-right: 28px;
+    cursor: pointer;
+  }
+  .select option {
+    background: var(--color-surface-2);
+    color: var(--color-fg);
+  }
+
+  /* tabs */
+  .tab {
+    position: relative;
+    height: 36px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--color-fg-2);
+    font-size: var(--text-sm);
+    font-weight: 500;
+    cursor: pointer;
+    transition: color var(--dur-fast) var(--ease-out);
+  }
+  .tab:hover {
+    color: var(--color-fg);
+  }
+  .tab[aria-selected='true'] {
+    color: var(--color-fg);
+  }
+  .tab[aria-selected='true']::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: var(--color-accent);
+  }
+  .tab:focus-visible {
+    outline-offset: -2px;
+  }
+
+  /* surfaces */
+  .card {
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-md);
+    background: var(--color-surface-1);
+    box-shadow: var(--shadow-hi);
+  }
+
+  /* small chips */
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 24px;
+    padding: 0 8px;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-sm);
+    color: var(--color-fg-2);
+    font-size: var(--text-xs);
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .dot {
+    width: 6px;
+    height: 6px;
+    flex: none;
+    border-radius: var(--radius-full);
+    background: var(--color-fg-3);
+  }
+  .kbd {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 4px;
+    border: 1px solid var(--color-line-strong);
+    border-bottom-width: 2px;
+    border-radius: var(--radius-sm);
+    background: var(--color-surface-2);
+    color: var(--color-fg-2);
+    font: 500 11px/1 var(--font-mono);
+  }
+
+  /* sector bars (signature C) */
+  .sectors {
+    display: flex;
+    gap: 2px;
+  }
+  .sector {
+    position: relative;
+    flex: 1;
+    height: 6px;
+    overflow: hidden;
+    border-radius: 1px;
+    background: var(--color-line-strong);
+  }
+  .sector > i {
+    position: absolute;
+    inset: 0 auto 0 0;
+    background: var(--color-fg-2);
+    transition: width var(--dur-slow) var(--ease-out);
+  }
+  .sectors[data-emphasis='true'] .sector > i {
+    background: var(--color-accent);
+  }
+  .sectors-lg .sector {
+    height: 10px;
+  }
+
+  /* checkbox: custom box over a native input */
+  .check {
+    position: relative;
+    display: inline-grid;
+    place-items: center;
+    width: 16px;
+    height: 16px;
+    flex: none;
+    border: 1px solid var(--color-line-strong);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface-2);
+    color: var(--color-accent-fg);
+    transition:
+      background-color var(--dur-fast) var(--ease-out),
+      border-color var(--dur-fast) var(--ease-out);
+  }
+  .check:has(input:checked) {
+    border-color: var(--color-accent);
+    background: var(--color-accent);
+  }
+  .check:has(input:focus-visible) {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+  .check input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  .skel {
+    border-radius: var(--radius-sm);
+    background: var(--color-surface-2);
+  }
+
+  /* floating layers */
+  .tooltip {
+    position: fixed;
+    z-index: 60;
+    max-width: 320px;
+    padding: 4px 8px;
+    border: 1px solid var(--color-line-strong);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface-3);
+    color: var(--color-fg);
+    font-size: var(--text-xs);
+    line-height: var(--text-xs--line-height);
+    font-weight: 500;
+    box-shadow: var(--shadow-pop);
+    pointer-events: none;
+    animation: fade-in var(--dur-fast) var(--ease-out) both;
+  }
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+
+  .modal {
+    width: min(560px, calc(100vw - 32px));
+    max-height: calc(100vh - 64px);
+    margin: auto;
+    padding: 0;
+    border: 1px solid var(--color-line-strong);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface-1);
+    color: var(--color-fg);
+    box-shadow: var(--shadow-pop), var(--shadow-hi);
+  }
+  .modal[open] {
+    animation: reveal var(--dur-base) var(--ease-out) both;
+  }
+  .modal::backdrop {
+    background: rgb(6 6 5 / 0.72);
+  }
+
+  /* Finalist card: a gradient border that glows from the top-left corner and fades
+     into the normal hairline, plus a faint tint inside that corner. Set --glow to an
+     "r g b" triplet per card. Kept subtle on purpose. */
+  .glow-card {
+    --glow: 116 214 150;
+    border: 1px solid transparent;
+    border-radius: var(--radius-md);
+    background:
+      radial-gradient(80% 90% at 0% 0%, rgb(var(--glow) / 0.1), transparent 60%) padding-box,
+      linear-gradient(var(--color-surface-1), var(--color-surface-1)) padding-box,
+      radial-gradient(55% 90% at 0% 0%, rgb(var(--glow) / 0.8), rgb(var(--glow) / 0.22) 45%, var(--color-line) 80%) border-box;
+    box-shadow: var(--shadow-hi);
+  }
+
+  /* Stack tile: a hairline card with a faint wash of its layer colour in the
+     top-left corner. A quieter cousin of .glow-card; set --tint to "r g b". */
+  .tech-tile {
+    --tint: 170 170 160;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-md);
+    background: radial-gradient(70% 120% at 0% 0%, rgb(var(--tint) / 0.07), transparent 70%), var(--color-surface-1);
+    box-shadow: var(--shadow-hi);
+    transition: border-color var(--dur-fast);
+  }
+  .tech-tile:hover {
+    border-color: rgb(var(--tint) / 0.35);
+  }
+
+  /* Sideways tracks (milestones): scroll by arrows, trackpad or shift+wheel, no bar. */
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* side sheet (evidence drawer) */
+  .drawer {
+    width: min(480px, 100vw);
+    height: 100vh;
+    max-width: none;
+    max-height: none;
+    margin: 0 0 0 auto;
+    padding: 0;
+    border: 0;
+    border-left: 1px solid var(--color-line-strong);
+    background: var(--color-surface-1);
+    color: var(--color-fg);
+    box-shadow: var(--shadow-pop);
+  }
+  .drawer[open] {
+    animation: drawer-in var(--dur-slow) var(--ease-out) both;
+  }
+  .drawer::backdrop {
+    background: rgb(6 6 5 / 0.5);
+  }
+  @keyframes drawer-in {
+    from {
+      transform: translateX(24px);
+      opacity: 0;
+    }
+  }
+}

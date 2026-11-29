@@ -1,0 +1,56 @@
+{
+  "tools": [],
+  "output": {
+    "lens": "insider",
+    "items": [
+      {
+        "id": "E-insider-001",
+        "lens": "insider",
+        "sourceType": "user",
+        "url": null,
+        "title": "You coordinate a flood-response volunteer group",
+        "quote": "We coordinate in a WhatsApp group.",
+        "date": null,
+        "summary": "Direct access to the people who would use a flood tool, and to their current workaround.",
+        "who": "Flood-response volunteers",
+        "situation": "Coordinating during storms",
+        "workaround": "WhatsApp group with photos and voice notes",
+        "recurrence": null,
+        "verified": null
+      },
+      {
+        "id": "E-insider-002",
+        "lens": "insider",
+        "sourceType": "user",
+        "url": null,
+        "title": "Your street floods: you know which gauges matter",
+        "quote": "Our street floods first; the gauge two miles upstream is the real warning.",
+        "date": null,
+        "summary": "Local knowledge of which upstream gauge predicts which street.",
+        "who": "Residents of a flood-prone street",
+        "situation": "Heavy rain",
+        "workaround": "Checking the upstream gauge page by hand",
+        "recurrence": null,
+        "verified": null
+      },
+      {
+        "id": "E-insider-003",
+        "lens": "insider",
+        "sourceType": "user",
+        "url": null,
+        "title": "Older neighbours don't use smartphones",
+        "quote": "Half our group's older members only text.",
+        "date": null,
+        "summary": "Any tool must work by plain SMS to reach the people most at risk.",
+        "who": "Older residents",
+        "situation": "Receiving warnings",
+        "workaround": "A volunteer phones them one by one",
+        "recurrence": null,
+        "verified": null
+      }
+    ],
+    "weak": false,
+    "clicheList": [],
+    "whiteSpace": []
+  }
+}

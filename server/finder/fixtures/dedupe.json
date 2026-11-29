@@ -1,0 +1,111 @@
+{
+  "tools": [],
+  "output": {
+    "candidates": [
+      {
+        "id": "C-A-01",
+        "title": "Flood alerts arrive after the water",
+        "statement": "Ground-floor renters on low streets struggle with late flood warnings because official alerts follow an hourly gauge feed; today they watch a neighbour's photos in a WhatsApp group.",
+        "who": "Ground-floor renters on low-lying streets",
+        "currentWorkaround": "Neighbour posts river photos in a WhatsApp group",
+        "whyUnsolved": "County alerts are city-wide and tied to hourly gauge updates.",
+        "angleNote": "Block-level alerts driven by resident readings, not a city-wide broadcast.",
+        "defaultApproach": null,
+        "evidenceIds": ["E-pain-001", "E-pain-002", "E-insider-002"],
+        "source": { "generator": "A", "lens": "pain+insider", "selfReportedTypicality": 0.08 },
+        "mergedFrom": ["C-B-04", "C-C-03"]
+      },
+      {
+        "id": "C-B-01",
+        "title": "Residents as the missing flood sensors",
+        "statement": "Ground-floor residents near rivers struggle with warnings that arrive too late because public gauges report every 15-60 minutes; today they rely on neighbours' photos.",
+        "who": "Residents near small rivers",
+        "currentWorkaround": "Neighbour photos in group chats",
+        "whyUnsolved": "Nobody fuses resident readings with the official feed.",
+        "angleNote": "Two-way SMS turns residents into gauges; the new 15-minute feed confirms them.",
+        "defaultApproach": null,
+        "evidenceIds": ["E-sponsor-002", "E-whynow-001", "E-pain-001"],
+        "source": { "generator": "B", "lens": "sponsor+whynow", "selfReportedTypicality": 0.06 },
+        "mergedFrom": []
+      },
+      {
+        "id": "C-C-02",
+        "title": "Storm checks run like a delivery route",
+        "statement": "Volunteer coordinators after storms struggle to cover every street once because progress lives in a spreadsheet; today teams overlap and some streets wait for hours.",
+        "who": "Volunteer coordinators",
+        "currentWorkaround": "Shared spreadsheet and phone calls",
+        "whyUnsolved": "Volunteer platforms handle sign-ups, not route progress.",
+        "angleNote": "Borrowed from parcel delivery: each team gets a route, marks doors done by text.",
+        "defaultApproach": "Generic volunteer sign-up platform",
+        "evidenceIds": ["E-pain-004", "E-sat-001"],
+        "source": { "generator": "C", "lens": "saturation+analogy", "selfReportedTypicality": 0.05 },
+        "mergedFrom": ["C-A-03"]
+      },
+      {
+        "id": "C-B-02",
+        "title": "Nearest open cooling centre within walking time",
+        "statement": "Heat-vulnerable residents struggle to find a cooling centre they can walk to in time because maps show distance, not walking time or capacity; today they pick the closest pin.",
+        "who": "Heat-vulnerable residents",
+        "currentWorkaround": "Picking the closest pin on a static map",
+        "whyUnsolved": "Walking isochrones only just shipped; capacity is never published.",
+        "angleNote": "Walking-time areas plus live capacity, answered by text.",
+        "defaultApproach": null,
+        "evidenceIds": ["E-sponsor-001", "E-pain-003"],
+        "source": { "generator": "B", "lens": "sponsor", "selfReportedTypicality": 0.09 },
+        "mergedFrom": ["C-A-05", "C-C-04"]
+      },
+      {
+        "id": "C-C-01",
+        "title": "Pantry stock like a live departures board",
+        "statement": "Families using food pantries struggle to know what is in stock because pantries post only opening hours; today they travel across town and hope.",
+        "who": "Families using food pantries",
+        "currentWorkaround": "Travelling and hoping; checking a rarely updated Facebook page",
+        "whyUnsolved": "Resource maps show places, not live state.",
+        "angleNote": "Borrowed from transit departure boards: volunteers text stock changes, families see live status.",
+        "defaultApproach": "Static map of food banks",
+        "evidenceIds": ["E-pain-006", "E-sat-002"],
+        "source": { "generator": "C", "lens": "saturation+analogy", "selfReportedTypicality": 0.06 },
+        "mergedFrom": []
+      },
+      {
+        "id": "C-A-02",
+        "title": "Texting warnings to neighbours without smartphones",
+        "statement": "Flood-response volunteers in mixed-age neighbourhoods struggle to warn older members because those members only use plain SMS; today a volunteer phones them one by one.",
+        "who": "Volunteer coordinators with older members",
+        "currentWorkaround": "Phoning each person during the storm",
+        "whyUnsolved": "Alert apps assume smartphones; group SMS tools have no notion of risk.",
+        "angleNote": "SMS-first, no app, routed by street risk.",
+        "defaultApproach": null,
+        "evidenceIds": ["E-insider-003", "E-insider-001"],
+        "source": { "generator": "A", "lens": "insider", "selfReportedTypicality": 0.05 },
+        "mergedFrom": []
+      },
+      {
+        "id": "C-B-06",
+        "title": "Boil-water notices in the right language",
+        "statement": "Non-English households struggle to learn about boil-water notices in time because notices go out in one language; today community leaders translate and forward by hand.",
+        "who": "Non-English-speaking households",
+        "currentWorkaround": "Community leaders translate and forward",
+        "whyUnsolved": "Utilities publish one notice on one channel.",
+        "angleNote": "Two-way SMS where residents reply with their language once.",
+        "defaultApproach": null,
+        "evidenceIds": ["E-pain-005", "E-sponsor-002"],
+        "source": { "generator": "B", "lens": "sponsor", "selfReportedTypicality": 0.1 },
+        "mergedFrom": []
+      },
+      {
+        "id": "C-C-06",
+        "title": "Insulin safety timer during outages",
+        "statement": "People with refrigerated medication struggle to decide when to act during outages because nobody tells them how long their fridge stays safe; today they guess.",
+        "who": "People with refrigerated medication",
+        "currentWorkaround": "Guessing",
+        "whyUnsolved": "Outage tools ignore medical needs.",
+        "angleNote": "Borrowed from cold-chain logistics: a per-household safe-time countdown.",
+        "defaultApproach": null,
+        "evidenceIds": ["E-pain-007"],
+        "source": { "generator": "C", "lens": "analogy", "selfReportedTypicality": 0.05 },
+        "mergedFrom": ["C-A-06"]
+      }
+    ]
+  }
+}

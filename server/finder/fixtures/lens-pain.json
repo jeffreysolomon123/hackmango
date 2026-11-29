@@ -1,0 +1,122 @@
+{
+  "tools": [
+    { "tool": "WebFetch", "summary": "hn.algolia.com/api/v1/search" },
+    { "tool": "WebSearch", "summary": "site:reddit.com flood alert came too late street" },
+    { "tool": "WebSearch", "summary": "site:reddit.com cooling center full heatwave" },
+    { "tool": "WebSearch", "summary": "storm volunteers which streets checked spreadsheet" },
+    { "tool": "WebFetch", "summary": "github.com/example-org/floodnet/issues" }
+  ],
+  "output": {
+    "lens": "pain",
+    "items": [
+      {
+        "id": "E-pain-001",
+        "lens": "pain",
+        "sourceType": "reddit",
+        "url": "https://www.reddit.com/r/Flooding/comments/1a2b3c4/the_county_alert_came_after_the_water/",
+        "title": "The county alert came after the water was already in our garage",
+        "quote": "By the time the alert came the water was in the garage. Our street chat warned us first.",
+        "date": "2026-04-12",
+        "summary": "Residents on low streets get official alerts after flooding starts.",
+        "who": "Ground-floor renters on low-lying streets",
+        "situation": "Flash flooding after heavy rain",
+        "workaround": "A neighbour posts river photos in a WhatsApp group",
+        "recurrence": 4,
+        "verified": null
+      },
+      {
+        "id": "E-pain-002",
+        "lens": "pain",
+        "sourceType": "hn",
+        "url": "https://news.ycombinator.com/item?id=40123456",
+        "title": "Ask HN: Why are river gauge feeds still hourly?",
+        "quote": "The gauge updates hourly. Flash floods don't wait an hour.",
+        "date": "2026-02-03",
+        "summary": "Developers note public gauge feeds update too slowly for flash floods.",
+        "who": "Civic developers",
+        "situation": "Building flood tools on public gauge data",
+        "workaround": "Scraping the gauge page every few minutes",
+        "recurrence": 3,
+        "verified": null
+      },
+      {
+        "id": "E-pain-003",
+        "lens": "pain",
+        "sourceType": "reddit",
+        "url": "https://www.reddit.com/r/heatwave/comments/1c9d8e7/walked_to_the_cooling_center_and_it_was_full/",
+        "title": "Walked 25 minutes to the cooling centre and it was full",
+        "quote": "Walked 25 minutes in 38 degrees to the cooling centre. Full. No sign online.",
+        "date": "2025-08-02",
+        "summary": "Capacity information is not published, so people travel to full centres.",
+        "who": "Older residents without air conditioning",
+        "situation": "Heatwave afternoons",
+        "workaround": "Calling the city hotline, often busy",
+        "recurrence": 3,
+        "verified": null
+      },
+      {
+        "id": "E-pain-004",
+        "lens": "pain",
+        "sourceType": "forum",
+        "url": "https://community.example-volunteers.org/t/after-the-storm-we-checked-the-same-street-twice/812",
+        "title": "After the storm we checked the same street twice",
+        "quote": "Two teams knocked on the same 40 doors while the next street waited till evening.",
+        "date": "2025-11-20",
+        "summary": "Volunteer coordinators track checked streets in a shared spreadsheet that goes stale.",
+        "who": "Volunteer coordinators",
+        "situation": "Wellness checks after storms",
+        "workaround": "A shared Google Sheet updated by phone calls",
+        "recurrence": 4,
+        "verified": null
+      },
+      {
+        "id": "E-pain-005",
+        "lens": "pain",
+        "sourceType": "news",
+        "url": "https://www.example-local-news.com/2026/03/boil-water-notice-missed-non-english-households",
+        "title": "Boil-water notice missed many non-English households",
+        "quote": "Half the families we spoke to heard about the notice from a neighbour two days later.",
+        "date": "2026-03-15",
+        "summary": "Notices reach households unevenly; language is a major gap.",
+        "who": "Non-English-speaking households",
+        "situation": "Boil-water notices",
+        "workaround": "Community leaders translate and forward by hand",
+        "recurrence": 3,
+        "verified": null
+      },
+      {
+        "id": "E-pain-006",
+        "lens": "pain",
+        "sourceType": "github",
+        "url": "https://github.com/example-org/pantry-tracker/issues/42",
+        "title": "Feature request: show what is in stock, not just opening hours",
+        "quote": "Families drive across town for formula we ran out of at noon.",
+        "date": "2025-12-01",
+        "summary": "Pantry volunteers want a simple public stock signal.",
+        "who": "Food-pantry volunteers",
+        "situation": "Daily distribution",
+        "workaround": "Posting stock on a Facebook page, rarely updated",
+        "recurrence": 2,
+        "verified": null
+      },
+      {
+        "id": "E-pain-007",
+        "lens": "pain",
+        "sourceType": "reddit",
+        "url": "https://www.reddit.com/r/diabetes/comments/1e5f6g7/insulin_and_power_outages_what_do_you_do/",
+        "title": "Insulin and power outages: what do you do?",
+        "quote": "Every outage I'm guessing how long the fridge stays cold enough.",
+        "date": "2026-01-09",
+        "summary": "People who rely on refrigerated medication have no outage plan.",
+        "who": "People with refrigerated medication",
+        "situation": "Multi-hour power outages",
+        "workaround": null,
+        "recurrence": 2,
+        "verified": null
+      }
+    ],
+    "weak": false,
+    "clicheList": [],
+    "whiteSpace": []
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "tools": [],
+  "output": {
+    "subAreas": [
+      {
+        "name": "Flash-flood warnings for ground-floor renters",
+        "rationale": "Official alerts are city-wide and tied to hourly gauge feeds.",
+        "complaintKeywords": ["flood alert late", "street flooded no warning", "river gauge hourly"]
+      },
+      {
+        "name": "Cooling-centre capacity during heatwaves",
+        "rationale": "People walk to centres that are already full; capacity lives in spreadsheets.",
+        "complaintKeywords": ["cooling center full", "heatwave where to go", "cooling centre capacity"]
+      },
+      {
+        "name": "Volunteer door-knocking after storms",
+        "rationale": "Teams re-check streets because there is no shared record of what is done.",
+        "complaintKeywords": ["wellness check volunteers", "which streets checked", "storm volunteer spreadsheet"]
+      },
+      {
+        "name": "Boil-water notices in multilingual neighbourhoods",
+        "rationale": "Notices go out in one language on one channel.",
+        "complaintKeywords": ["boil water notice translation", "didn't know about boil notice"]
+      },
+      {
+        "name": "Food-pantry stock visibility",
+        "rationale": "Pantries post hours, not stock; families travel for items that ran out.",
+        "complaintKeywords": ["food bank ran out", "pantry stock list", "food pantry what do they have"]
+      },
+      {
+        "name": "Power-outage medical equipment users",
+        "rationale": "People on home oxygen or fridged insulin have no outage-specific plan.",
+        "complaintKeywords": ["power outage oxygen concentrator", "insulin fridge outage"]
+      }
+    ]
+  }
+}

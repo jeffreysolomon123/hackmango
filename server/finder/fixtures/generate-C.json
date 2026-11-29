@@ -1,0 +1,80 @@
+{
+  "tools": [],
+  "output": {
+    "generator": "C",
+    "candidates": [
+      {
+        "id": "C-C-01",
+        "title": "Pantry stock like a live departures board",
+        "statement": "Families using food pantries struggle to know what is in stock because pantries post only opening hours; today they travel across town and hope.",
+        "who": "Families using food pantries",
+        "currentWorkaround": "Travelling and hoping; checking a rarely updated Facebook page",
+        "whyUnsolved": "Resource maps show places, not live state.",
+        "angleNote": "Borrowed from transit departure boards: volunteers text stock changes, families see live status.",
+        "defaultApproach": "Static map of food banks",
+        "evidenceIds": ["E-pain-006", "E-sat-002"],
+        "source": { "generator": "C", "lens": "saturation+analogy", "selfReportedTypicality": 0.06 }
+      },
+      {
+        "id": "C-C-02",
+        "title": "Storm checks run like a delivery route",
+        "statement": "Volunteer coordinators after storms struggle to cover every street once because progress lives in a spreadsheet; today teams overlap and some streets wait for hours.",
+        "who": "Volunteer coordinators",
+        "currentWorkaround": "Shared spreadsheet and phone calls",
+        "whyUnsolved": "Volunteer platforms handle sign-ups, not route progress.",
+        "angleNote": "Borrowed from parcel delivery: each team gets a route, marks doors done by text.",
+        "defaultApproach": "Generic volunteer sign-up platform",
+        "evidenceIds": ["E-pain-004", "E-sat-001"],
+        "source": { "generator": "C", "lens": "saturation+analogy", "selfReportedTypicality": 0.05 }
+      },
+      {
+        "id": "C-C-03",
+        "title": "Flood dashboards that actually notify",
+        "statement": "Residents on flood-prone blocks struggle to act on river data because flood projects stop at dashboards; today nobody watches the dashboard at 3am.",
+        "who": "Residents on flood-prone blocks",
+        "currentWorkaround": "Nobody watches; neighbours raise the alarm",
+        "whyUnsolved": "Past projects built dashboards, not alerts.",
+        "angleNote": "Like a smoke alarm, not a thermometer: the system speaks first.",
+        "defaultApproach": "Dashboard of sensor data",
+        "evidenceIds": ["E-sat-003", "E-pain-001"],
+        "source": { "generator": "C", "lens": "saturation", "selfReportedTypicality": 0.1 }
+      },
+      {
+        "id": "C-C-04",
+        "title": "Cooling centre capacity like restaurant waitlists",
+        "statement": "Older residents struggle to get into cooling centres because capacity is invisible; today they arrive to a full room.",
+        "who": "Older residents",
+        "currentWorkaround": "Arriving and being turned away",
+        "whyUnsolved": "No public capacity signal exists.",
+        "angleNote": "Borrowed from restaurant waitlists: text to hold a spot.",
+        "defaultApproach": "Static map of shelters",
+        "evidenceIds": ["E-pain-003", "E-sat-002"],
+        "source": { "generator": "C", "lens": "analogy", "selfReportedTypicality": 0.04 }
+      },
+      {
+        "id": "C-C-05",
+        "title": "Emergency answers without a chatbot",
+        "statement": "Residents in emergencies struggle to get one clear instruction because chatbots answer everything at length; today they scroll official pages under stress.",
+        "who": "Residents during emergencies",
+        "currentWorkaround": "Scrolling official pages",
+        "whyUnsolved": "Projects default to open-ended chatbots.",
+        "angleNote": "Single next action by SMS, like a pilot's checklist.",
+        "defaultApproach": "AI chatbot for emergencies",
+        "evidenceIds": ["E-sat-001"],
+        "source": { "generator": "C", "lens": "saturation", "selfReportedTypicality": 0.15 }
+      },
+      {
+        "id": "C-C-06",
+        "title": "Insulin safety timer during outages",
+        "statement": "People with refrigerated medication struggle to decide when to act during outages because nobody tells them how long their fridge stays safe; today they guess.",
+        "who": "People with refrigerated medication",
+        "currentWorkaround": "Guessing",
+        "whyUnsolved": "Outage tools ignore medical needs.",
+        "angleNote": "Borrowed from cold-chain logistics: a per-household safe-time countdown.",
+        "defaultApproach": null,
+        "evidenceIds": ["E-pain-007"],
+        "source": { "generator": "C", "lens": "analogy", "selfReportedTypicality": 0.05 }
+      }
+    ]
+  }
+}

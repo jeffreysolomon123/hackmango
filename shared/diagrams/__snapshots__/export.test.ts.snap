@@ -1,0 +1,56 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`Mermaid export > pipeline-reference 1`] = `
+"---
+title: From a push to a live preview
+---
+flowchart LR
+  push["<b>01 Push a branch</b><br/>A teammate pushes to the shared repo"]
+  build["<b>02 Build the image</b><br/>Dependencies and app packed into one image"]
+  check["<b>03 Run the checks</b><br/>Unit tests, types and a browser smoke test"]
+  stage["<b>04 Stage the release</b><br/>An isolated copy with its own database"]
+  live["<b>05 Live preview</b><br/>A shareable link posted back to the team"]
+  push -->|"trigger"| build
+  build -->|"hand off"| check
+  check -->|"promote"| stage
+  stage -->|"route"| live
+  live -.->|"redeploy on push"| push
+  classDef highlight fill:#161613,color:#fafaf7,stroke:#161613
+  class live highlight
+"
+`;
+
+exports[`Mermaid export > system-web-app (groups, shapes per kind, dashed links) 1`] = `
+"---
+title: Booking app architecture
+---
+flowchart LR
+  subgraph client["Client"]
+    web["<b>Web app</b><br/>Single-page app"]
+  end
+  subgraph backend["Backend"]
+    api["<b>API server</b><br/>REST, validates every request"]
+    auth["<b>Auth</b><br/>Sessions and roles"]
+    worker["<b>Worker</b><br/>Sends confirmations"]
+    jobs[["<b>Job queue</b><br/>Retries failed sends"]]
+  end
+  subgraph data["Data"]
+    db[("<b>Bookings DB</b><br/>Tables, slots, guests")]
+    cache[("<b>Cache</b><br/>Open slots per venue")]
+  end
+  visitor(["<b>Visitor</b><br/>Books a table on any device"])
+  pay{{"<b>Payments API</b><br/>Deposits and refunds"}}
+  mail{{"<b>Email provider</b>"}}
+  visitor -->|"opens"| web
+  web -->|"HTTPS"| api
+  api -->|"verify"| auth
+  api -->|"read/write"| db
+  api -.->|"lookup"| cache
+  api -->|"enqueue"| jobs
+  jobs --> worker
+  worker -->|"send"| mail
+  api -->|"charge"| pay
+  classDef highlight fill:#161613,color:#fafaf7,stroke:#161613
+  class web highlight
+"
+`;

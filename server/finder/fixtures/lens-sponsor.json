@@ -1,0 +1,60 @@
+{
+  "tools": [
+    { "tool": "WebFetch", "summary": "docs.example-mapline.com/changelog" },
+    { "tool": "WebFetch", "summary": "docs.example-relaysms.com/two-way" },
+    { "tool": "WebSearch", "summary": "Relay SMS inbound webhook feature request" }
+  ],
+  "output": {
+    "lens": "sponsor",
+    "items": [
+      {
+        "id": "E-sponsor-001",
+        "lens": "sponsor",
+        "sourceType": "docs",
+        "url": "https://docs.example-mapline.com/changelog#2026-06-isochrones",
+        "title": "Mapline adds walking isochrones",
+        "quote": "Isochrones now support walking profiles with live closures.",
+        "date": "2026-06-10",
+        "summary": "Walking-time areas make 'nearest open centre within 10 minutes' a one-call feature.",
+        "who": null,
+        "situation": null,
+        "workaround": null,
+        "recurrence": null,
+        "verified": null
+      },
+      {
+        "id": "E-sponsor-002",
+        "lens": "sponsor",
+        "sourceType": "docs",
+        "url": "https://docs.example-relaysms.com/two-way",
+        "title": "Relay SMS two-way conversations",
+        "quote": "Inbound messages are delivered to your webhook within two seconds.",
+        "date": "2026-03-01",
+        "summary": "Residents can text data in, not just receive alerts; rarely used by hackathon teams.",
+        "who": null,
+        "situation": null,
+        "workaround": null,
+        "recurrence": null,
+        "verified": null
+      },
+      {
+        "id": "E-sponsor-003",
+        "lens": "sponsor",
+        "sourceType": "github",
+        "url": "https://github.com/example-relaysms/sdk-node/discussions/77",
+        "title": "Request: geo-targeted broadcast by polygon",
+        "quote": "We want to text only numbers registered inside a polygon.",
+        "date": "2026-05-22",
+        "summary": "Frequently requested; can be built on top with Mapline geocoding.",
+        "who": null,
+        "situation": null,
+        "workaround": null,
+        "recurrence": null,
+        "verified": null
+      }
+    ],
+    "weak": false,
+    "clicheList": [],
+    "whiteSpace": []
+  }
+}

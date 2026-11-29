@@ -1,0 +1,69 @@
+{
+  "tools": [
+    { "tool": "WebSearch", "summary": "site:devpost.com civic resilience hackathon winners" },
+    { "tool": "WebFetch", "summary": "example-hackathon.dev/2025/gallery" },
+    { "tool": "WebSearch", "summary": "site:devpost.com disaster chatbot" }
+  ],
+  "output": {
+    "lens": "saturation",
+    "items": [
+      {
+        "id": "E-sat-001",
+        "lens": "saturation",
+        "sourceType": "devpost",
+        "url": "https://example-hackathon.dev/2025/gallery",
+        "title": "2025 gallery: 31 of 84 projects were disaster chatbots",
+        "quote": "Ask our AI anything about emergencies.",
+        "date": "2025-11-30",
+        "summary": "AI chatbots answering emergency questions dominated last year's entries.",
+        "who": null,
+        "situation": null,
+        "workaround": null,
+        "recurrence": null,
+        "verified": null
+      },
+      {
+        "id": "E-sat-002",
+        "lens": "saturation",
+        "sourceType": "devpost",
+        "url": "https://devpost.com/software/example-resource-map",
+        "title": "Typical entry: a map of shelters and resources",
+        "quote": "One map with every shelter, food bank and hospital.",
+        "date": "2025-06-14",
+        "summary": "Static resource maps are common and rarely show live state.",
+        "who": null,
+        "situation": null,
+        "workaround": null,
+        "recurrence": null,
+        "verified": null
+      },
+      {
+        "id": "E-sat-003",
+        "lens": "saturation",
+        "sourceType": "devpost",
+        "url": "https://devpost.com/software/example-flood-dashboard",
+        "title": "Flood dashboards with no notification",
+        "quote": "A real-time dashboard of river levels across the state.",
+        "date": "2024-10-03",
+        "summary": "Several flood projects stop at a dashboard; none push targeted alerts.",
+        "who": null,
+        "situation": null,
+        "workaround": null,
+        "recurrence": null,
+        "verified": null
+      }
+    ],
+    "weak": false,
+    "clicheList": [
+      "AI chatbot that answers emergency questions",
+      "Static map of shelters and resources",
+      "Dashboard of sensor data with no action",
+      "Generic volunteer sign-up platform"
+    ],
+    "whiteSpace": [
+      "Live state (capacity, stock, checked/unchecked) instead of static lists",
+      "Two-way SMS for residents without smartphones",
+      "Block-level targeting instead of city-wide broadcasts"
+    ]
+  }
+}
