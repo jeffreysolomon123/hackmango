@@ -45,7 +45,13 @@ No account and no API key: HackMango works through your agent's own login.
 | <img src="docs/images/build.webp" width="420" alt="Build step" /> | **04 · Build: your coding agent builds it, task by task.**<br />Watch it work through the plan in your project folder: every file it writes and every test it runs. It stops at each milestone; pause it, or leave it a note for the next task. |
 | <img src="docs/images/deck.webp" width="420" alt="Deck step" /> | **05 · Deck: a pitch that fits the time limit.**<br />Slides and a demo script, drafted from your plan, in an editor that times every line. Get feedback from the coach, present full screen, or export a PDF. |
 
-Skip any step you have already done, or do it by chatting with Mango on the Home page.
+Skip any step you have already done, or do it by chatting with Mango.
+
+## Or just talk to Mango
+
+<img src="docs/images/chat.webp" alt="Mango on the Home page, turning hackathon details told in chat into a card" />
+
+Mango knows your project folder and HackMango itself. Ask about your code or what to build next, or tell it your hackathon in plain words ("We're at CivicHack, deadline Monday 11pm"). It turns the conversation into details you save in one click.
 
 ## Usage
 
