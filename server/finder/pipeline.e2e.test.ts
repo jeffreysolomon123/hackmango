@@ -15,7 +15,7 @@ import { validCreateRun, validInputs, validProfile } from '../../shared/finder/s
 import { MockAdapter, type MockOptions } from '../agents/mock.ts'
 import { FINDER_TOOLS } from '../agents/types.ts'
 import { readEvents } from '../storage/events.ts'
-import { eventsFile, readRun, runFile, stagesDir, writeRun } from '../storage/runs.ts'
+import { eventsFile, readRun, runDir, stagesDir, writeRun } from '../storage/runs.ts'
 import { startServer, tempDir } from '../test-utils.ts'
 import { mockResponders } from './mock-responders.ts'
 
@@ -69,7 +69,7 @@ async function expectHandoff(s: Awaited<ReturnType<typeof setup>>, id: string) {
   const rec = fin.finalists.find((f) => f.recommended)!
   const res = await s.call('POST', `/api/finder/runs/${id}/select`, { candidateId: rec.candidateId })
   expect(res.status).toBe(200)
-  const file = SelectedProblem.parse(JSON.parse(await readFile(join(s.root, '.hackmate', 'selected-problem.json'), 'utf8')))
+  const file = SelectedProblem.parse(JSON.parse(await readFile(join(s.root, '.hackmango', 'selected-problem.json'), 'utf8')))
   expect(file.candidate.id).toBe(rec.candidateId)
   expect(file.evidence.length).toBeGreaterThan(0)
   expect(file.evidence.map((e) => e.id).sort()).toEqual([...file.candidate.evidenceIds].sort().filter((x) => file.evidence.some((e) => e.id === x)))
@@ -89,8 +89,8 @@ describe('end to end on the mock agent, all four modes', () => {
     expect(new Set(fin.finalists.map((f) => f.candidateId.replace(/-s$/, ''))).size).toBe(3)
     const handoff = await expectHandoff(s, id)
     expect(handoff.hackathon.name).toBe('Edited by the user') // the confirmed context, not the parsed one
-    expect(JSON.parse(await readFile(join(s.root, '.hackmate', 'hackathon.json'), 'utf8')).name).toBe('Edited by the user')
-    expect(JSON.parse(await readFile(join(s.root, '.hackmate', 'profile.json'), 'utf8')).teamSize).toBe(3)
+    expect(JSON.parse(await readFile(join(s.root, '.hackmango', 'hackathon.json'), 'utf8')).name).toBe('Edited by the user')
+    expect(JSON.parse(await readFile(join(s.root, '.hackmango', 'profile.json'), 'utf8')).teamSize).toBe(3)
   })
 
   it('open: no URL means no gate, and finishes', async () => {
@@ -275,35 +275,80 @@ describe('honest failure states', () => {
   })
 })
 
-describe('twists', () => {
-  it('a twist re-runs stages 4-8 as a linked run, reusing evidence, avoiding repeats, keeping incumbents', async () => {
+describe('problem chat', () => {
+  async function waitForChat(s: Awaited<ReturnType<typeof setup>>, id: string, timeoutMs = 10_000) {
+    const until = Date.now() + timeoutMs
+    for (;;) {
+      const res = await s.call('GET', `/api/finder/runs/${id}/chat`)
+      if (res.body.chat.status !== 'thinking') return res.body.chat
+      if (Date.now() > until) throw new Error('chat stuck in thinking')
+      await new Promise((r) => setTimeout(r, 25))
+    }
+  }
+
+  it('answers with the run as context, saves the conversation, and its proposals can be chosen', async () => {
     const s = await setup()
-    const { id: parentId } = await runToEnd(s, quick({ mode: 'open', inputs: { hackathonUrl: null } }))
-    const before = s.adapter.calls.length
+    const { id } = await runToEnd(s, quick({ mode: 'open', inputs: { hackathonUrl: null } }))
+    expect((await s.call('GET', `/api/finder/runs/${id}/chat`)).body.chat).toMatchObject({ status: 'idle', messages: [] })
 
-    const res = await s.call('POST', `/api/finder/runs/${parentId}/twist`, { twist: 'local' })
-    expect(res.status).toBe(201)
-    const childId = res.body.runId
-    const child = await waitFor(s, childId, ['done', 'failed', 'interrupted'])
-    expect(child.status, child.message ?? '').toBe('done')
-    expect(child).toMatchObject({ parentRunId: parentId, twist: 'local', contextConfirmed: true })
+    const sent = await s.call('POST', `/api/finder/runs/${id}/chat`, { message: 'What is the strongest angle here?' })
+    expect(sent.status).toBe(202)
+    expect(sent.body.chat.status).toBe('thinking')
+    let chat = await waitForChat(s, id)
+    expect(chat.status).toBe('idle')
+    expect(chat.messages.map((m: { role: string }) => m.role)).toEqual(['user', 'assistant'])
+    expect(chat.messages[1].proposals).toEqual([])
+    const call = s.adapter.calls.find((c) => c.tag === 'chat')!
+    expect(call.allowedTools).toEqual(['WebSearch', 'WebFetch'])
+    expect(call.prompt).toContain('<candidates>')
+    expect(call.prompt).toContain('(this is the first message)')
 
-    const childCalls = s.adapter.calls.slice(before)
-    expect(childCalls.some((c) => c.tag === 'context' || c.tag === 'searchspace' || c.tag.startsWith('lens:'))).toBe(false)
-    const gen = childCalls.find((c) => c.tag.startsWith('generate:'))!
-    expect(gen.prompt).toContain('Twist: make every candidate more local')
-    expect(gen.prompt).toMatch(/<seen>\s*\[\s*"/) // the parent's candidates are on the do-not-repeat list
-    const deduped = JSON.parse(await readFile(join(stagesDir(s.root, childId), '05-deduped.json'), 'utf8'))
-    expect(deduped.candidates.some((c: { id: string }) => c.id.startsWith('I-'))).toBe(true) // incumbents
-    expect((await finalists(s.root, childId)).finalists.length).toBeGreaterThan(0)
-    expect(JSON.parse(await readFile(runFile(s.root, childId), 'utf8')).parentRunId).toBe(parentId)
+    await s.call('POST', `/api/finder/runs/${id}/chat`, { message: 'Can you narrow it to one city instead?' })
+    chat = await waitForChat(s, id)
+    expect(chat.messages).toHaveLength(4)
+    expect(s.adapter.calls.filter((c) => c.tag === 'chat').at(-1)!.prompt).toContain('What is the strongest angle here?') // history goes back in
+    const proposal = chat.messages[3].proposals[0]
+    expect(proposal.id).toMatch(/^P-[0-9a-f]{6}$/)
+
+    // persisted on disk, so it survives a reload or restart
+    const saved = JSON.parse(await readFile(join(runDir(s.root, id), 'chat.json'), 'utf8'))
+    expect(saved.messages).toHaveLength(4)
+
+    const sel = await s.call('POST', `/api/finder/runs/${id}/select`, { candidateId: proposal.baseCandidateId, proposalId: proposal.id })
+    expect(sel.status).toBe(200)
+    expect(sel.body.selected.candidate).toMatchObject({ id: proposal.id, title: proposal.title, statement: proposal.statement })
+    expect(sel.body.selected.evidence.length).toBeGreaterThan(0) // the base candidate's evidence carries over
+    if (sel.body.selected.finalist) expect(sel.body.selected.finalist).toMatchObject({ candidateId: proposal.id, oneLiner: proposal.oneLiner })
+
+    // a proposal must match its base candidate
+    expect((await s.call('POST', `/api/finder/runs/${id}/select`, { candidateId: 'C-Z-99', proposalId: proposal.id })).status).toBe(404)
+    expect((await s.call('POST', `/api/finder/runs/${id}/select`, { candidateId: proposal.baseCandidateId, proposalId: 'P-000000' })).status).toBe(404)
+
+    const cleared = await s.call('POST', `/api/finder/runs/${id}/chat/clear`, {})
+    expect(cleared.body.chat.messages).toEqual([])
   })
 
-  it('twists need a finished run', async () => {
+  it('a failed answer keeps the message for a retry, and refuses to stack another send while thinking', async () => {
+    const s = await setup({ script: { chat: ['crash', 'crash'] } })
+    const { id } = await runToEnd(s, quick({ mode: 'open', inputs: { hackathonUrl: null } }))
+    await s.call('POST', `/api/finder/runs/${id}/chat`, { message: 'Is this too crowded?' })
+    let chat = await waitForChat(s, id)
+    expect(chat.status).toBe('failed')
+    expect(chat.error).toBeTruthy()
+    expect(chat.messages.map((m: { role: string }) => m.role)).toEqual(['user'])
+
+    expect((await s.call('POST', `/api/finder/runs/${id}/chat/retry`, {})).status).toBe(202)
+    chat = await waitForChat(s, id)
+    expect(chat.status).toBe('idle')
+    expect(chat.messages.map((m: { role: string }) => m.role)).toEqual(['user', 'assistant'])
+    expect((await s.call('POST', `/api/finder/runs/${id}/chat/retry`, {})).status).toBe(409) // nothing left to retry
+  })
+
+  it('needs a finished run and a real message', async () => {
     const s = await setup()
     const id = (await s.call('POST', '/api/finder/runs', quick({ mode: 'open', inputs: { hackathonUrl: null } }))).body.runId
-    expect((await s.call('POST', `/api/finder/runs/${id}/twist`, { twist: 'riskier' })).status).toBe(409)
-    expect((await s.call('POST', `/api/finder/runs/${id}/twist`, { twist: 'cosmic' })).status).toBe(400)
+    expect((await s.call('POST', `/api/finder/runs/${id}/chat`, { message: 'hello' })).status).toBe(409)
+    expect((await s.call('POST', `/api/finder/runs/${id}/chat`, { message: '   ' })).status).toBe(400)
   })
 })
 

@@ -1,31 +1,53 @@
 {
-  "name": "hackmate",
-  "private": true,
-  "version": "0.0.0",
+  "name": "hackmango",
+  "version": "0.1.0",
+  "description": "Your hackathon project, from idea to demo: reads the rules, finds the idea, plans it, builds it with your coding agent and drafts the pitch.",
   "type": "module",
+  "bin": {
+    "hackmango": "bin/hackmango.js"
+  },
+  "files": [
+    "bin",
+    "dist",
+    "dist-server",
+    "!dist/hackmango-logo-whit.png",
+    "!dist/logo.png",
+    "!dist/logo-mark.png",
+    "!dist/mark.svg",
+    "!dist/icons.svg",
+    "!dist/favicon.svg"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": [
+    "hackathon",
+    "ai",
+    "claude-code",
+    "codex",
+    "antigravity",
+    "cli"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jeffreysolomon123/Nightshift.git"
+  },
   "scripts": {
     "dev": "concurrently -n web,server \"vite\" \"tsx watch server/index.ts\"",
     "dev:mock": "concurrently -n web,server \"vite\" \"tsx watch server/index.ts --mock\"",
     "server": "tsx server/index.ts",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && vite build && node scripts/build-cli.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
     "lint": "oxlint",
     "preview": "vite preview",
-    "diagrams:fixtures": "tsx scripts/render-diagram-fixtures.ts"
-  },
-  "dependencies": {
-    "elkjs": "^0.12.2",
-    "express": "^5.3.0",
-    "lucide-react": "^1.82.0",
-    "p-limit": "^7.3.3",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1",
-    "react-router": "^8.5.3",
-    "simple-icons": "^16.38.1",
-    "zod": "^4.6.7"
+    "diagrams:fixtures": "tsx scripts/render-diagram-fixtures.ts",
+    "build:cli": "node scripts/build-cli.mjs",
+    "start": "node bin/hackmango.js",
+    "prepublishOnly": "npm run build"
   },
   "devDependencies": {
+    "@fontsource-variable/manrope": "^5.3.2",
     "@tailwindcss/vite": "^4.3.5",
     "@types/express": "^5.0.6",
     "@types/node": "^26.6.6",
@@ -33,12 +55,22 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
     "concurrently": "^10.0.7",
+    "elkjs": "^0.12.2",
+    "esbuild": "^0.28.2",
+    "express": "^5.3.0",
+    "lucide-react": "^1.82.0",
     "oxlint": "^1.94.0",
+    "p-limit": "^7.3.3",
     "playwright": "^1.65.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router": "^8.5.3",
+    "simple-icons": "^16.38.1",
     "tailwindcss": "^4.3.5",
     "tsx": "^4.23.15",
     "typescript": "~7.0.2",
     "vite": "^8.4.0",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "zod": "^4.6.7"
   }
 }

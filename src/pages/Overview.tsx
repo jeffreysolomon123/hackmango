@@ -1,184 +1,189 @@
-import { Link } from 'react-router'
-import { ArrowRight, Compass } from 'lucide-react'
-import {
-  EmptyState,
-  Numeral,
-  Page,
-  PageHeader,
-  PageSkeleton,
-  RailNode,
-  ScoreBar,
-  SectionTitle,
-  StatusDot,
-} from '../components/ui'
-import { cn } from '../lib/cn'
-import { useDemoState } from '../lib/demo-state'
-import { formatRemaining, useNow } from '../lib/hooks'
-import { deadlineLabel, hackathon } from '../mock/hackathon'
-import { pipeline, STATUS_LABEL } from '../mock/pipeline'
-import { activity } from '../mock/submission'
-import { rubric, weightedScore } from '../mock/workspace'
+// Home: the chat, with the project at a glance above it (name, time left,
+// pipeline progress and the one next step).
 
-const STAGE_NOTE: Record<string, string> = {
-  intake: '5 criteria · 4 prizes · 31h available',
-  finder: 'Evidence-backed problem: 1 recommended + 2 alternatives',
-  blueprint: 'Analysis, strategy and build plan (next)',
-  'demo-deck': 'Unlocks after Blueprint',
-  judge: 'Unlocks after Demo & Deck',
-  submission: `Closes ${deadlineLabel}`,
+import { Link } from 'react-router'
+import { ArrowRight, FolderOpen } from 'lucide-react'
+import { Mark } from '../components/shell/Logo'
+import { agentForModel, useShell } from '../components/shell/shell-context'
+import { PageSkeleton } from '../components/ui'
+import { ChatPanel } from './Chat'
+import { cn } from '../lib/cn'
+import { useNow } from '../lib/hooks'
+import type { Progress } from '../lib/progress'
+
+type NextAction = { step: string; title: string; body: string; cta: string; to: string }
+
+function nextAction(p: Progress, productName: string | null): NextAction {
+  const current = p.stages.find((s) => s.status === 'current')?.id
+  const build = p.build?.status
+  switch (current) {
+    case 'intake':
+      return {
+        step: 'Details',
+        title: 'Add your hackathon',
+        body: 'Paste the hackathon page. HackMango reads the rules, judging criteria and deadline, so every later step works from them.',
+        cta: 'Add hackathon',
+        to: '/intake',
+      }
+    case 'finder':
+      return {
+        step: 'Idea',
+        title: 'Find a problem worth building',
+        body: 'Get one recommended problem and two alternatives, each backed by real complaints, sponsor gaps and past projects.',
+        cta: 'Find a problem',
+        to: '/finder',
+      }
+    case 'blueprint':
+      return {
+        step: 'Plan',
+        title: 'Turn your problem into a plan',
+        body: 'Draft the blueprint: how you win, what you build and what you skip, split into tasks for your coding agent.',
+        cta: 'Draft the blueprint',
+        to: '/blueprint',
+      }
+    case 'build':
+      return build === 'running'
+        ? {
+            step: 'Build',
+            title: `Your agent is building ${productName ?? 'your project'}`,
+            body: 'Watch it work through the plan, task by task, and leave it notes as it goes.',
+            cta: 'Watch the build',
+            to: '/build',
+          }
+        : build
+          ? {
+              step: 'Build',
+              title: 'Resume the build',
+              body: `${productName ?? 'Your project'} is part way built. Resume and your agent carries on from the next task.`,
+              cta: 'Resume',
+              to: '/build',
+            }
+          : {
+              step: 'Build',
+              title: `Build ${productName ?? 'your project'}`,
+              body: 'Your coding agent builds it from the blueprint, one task at a time, in your project folder.',
+              cta: 'Start building',
+              to: '/build',
+            }
+    case 'demo-deck':
+      return {
+        step: 'Deck',
+        title: 'Prepare the deck',
+        body: 'Draft the pitch deck and the demo script from your blueprint, then edit them until they feel right.',
+        cta: 'Draft the deck',
+        to: '/demo-deck',
+      }
+    default:
+      return {
+        step: 'Ready',
+        title: 'Everything is ready to present',
+        body: 'Run through the deck and the demo once more before you submit.',
+        cta: 'Open the deck',
+        to: '/demo-deck',
+      }
+  }
 }
 
+/** "2d 5h" when more than two days are left, "31h 12m" under that. */
+function formatLeft(ms: number) {
+  const min = Math.max(0, Math.floor(ms / 60_000))
+  const h = Math.floor(min / 60)
+  if (h >= 48) return `${Math.floor(h / 24)}d ${h % 24}h`
+  return `${h}h ${String(min % 60).padStart(2, '0')}m`
+}
+
+function formatDeadline(at: number) {
+  return new Date(at).toLocaleString([], { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+}
+
+/**
+ * Home: the chat, with the project at a glance above it. One compact strip shows
+ * the project, time left, progress and the next step; the chat fills the rest.
+ */
 export default function Overview() {
-  const state = useDemoState()
-  const now = useNow()
-  const doneCount = pipeline.filter((s) => s.status === 'done').length
+  const { folder, model, projectLoading, openFolderModal, progressLoaded } = useShell()
+
+  if (projectLoading || (folder && !progressLoaded))
+    return (
+      <OverviewFrame>
+        <PageSkeleton rows={3} />
+      </OverviewFrame>
+    )
+
+  if (!folder) return <Welcome onOpen={openFolderModal} />
 
   return (
-    <Page>
-      {state === 'loading' ? (
-        <PageSkeleton />
-      ) : (
-        <>
-          <PageHeader
-            eyebrow="overview"
-            title={hackathon.name}
-            description={hackathon.theme}
-            meta={
-              <>
-                <span>
-                  {doneCount} of {pipeline.length} modules done
-                </span>
-                <span>team of 3</span>
-                <span className="font-mono">floodline</span>
-              </>
-            }
-          />
+    <div className="flex h-full min-h-0 flex-col">
+      <ProjectStrip />
+      <div className="min-h-0 flex-1">
+        {/* A new folder or agent starts a new conversation. */}
+        <ChatPanel key={`${agentForModel(model)}|${folder.path}`} />
+      </div>
+    </div>
+  )
+}
 
-          {state === 'empty' ? (
-            <div className="mt-8 max-w-[720px]">
-              <EmptyState
-                icon={Compass}
-                title="Nothing to show yet"
-                description="Paste the hackathon's rules page into Intake. Everything here, from rubric coverage to the next action, comes from it."
-                action={
-                  <Link to="/intake" className="btn btn-primary btn-sm">
-                    Start intake
-                  </Link>
-                }
-              />
-            </div>
-          ) : (
-            <div className="mt-8 grid grid-cols-1 gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,8fr)_minmax(0,4fr)]">
-              {/* left: next action (focal) + pipeline + activity */}
-              <div className="min-w-0">
-                <section aria-labelledby="next-action" className="card relative overflow-hidden px-6 py-6">
-                  <p className="text-xs text-fg-3">next action · Finder</p>
-                  <h2 id="next-action" className="mt-2 text-xl font-bold tracking-tight">
-                    Find the problem worth 48 hours
-                  </h2>
-                  <p className="mt-2 max-w-[56ch] text-base text-fg-2">
-                    The Finder researches real complaints, sponsor gaps and past projects, then gives you one recommended
-                    problem and two alternatives, each backed by evidence.
-                  </p>
-                  <div className="mt-5 flex flex-wrap items-center gap-3">
-                    <Link to="/finder" className="btn btn-primary">
-                      Open the Finder <ArrowRight size={16} strokeWidth={1.75} aria-hidden />
-                    </Link>
-                    <span className="text-xs text-fg-3">uses your own agent · a quick run is about 30 calls</span>
-                  </div>
-                </section>
+/** The project in one line: name, deadline, progress dots and the one next step. */
+function ProjectStrip() {
+  const { selected, progress } = useShell()
+  const productName = progress.blueprint?.strategy?.productName ?? null
+  const projectName = productName ?? selected?.candidate.title ?? 'New project'
+  const next = nextAction(progress, productName)
 
-                <section className="mt-10" aria-labelledby="pipeline-h">
-                  <SectionTitle meta={`${doneCount} of ${pipeline.length}`}>
-                    <span id="pipeline-h">Pipeline</span>
-                  </SectionTitle>
-                  <ol className="border-t border-line">
-                    {pipeline.map((s, i) => (
-                      <li key={s.id}>
-                        <Link
-                          to={s.path}
-                          className="grid grid-cols-[24px_32px_minmax(0,180px)_minmax(0,1fr)_auto] items-center gap-x-3 border-b border-line py-3 transition-colors duration-[var(--dur-fast)] hover:bg-surface-2"
-                        >
-                          <span className="grid place-items-center">
-                            <RailNode status={s.status} />
-                          </span>
-                          <span className="text-xs text-fg-3">{String(i + 1).padStart(2, '0')}</span>
-                          <span
-                            className={cn(
-                              'truncate text-sm font-medium',
-                              s.status === 'locked' ? 'text-fg-3' : 'text-fg',
-                            )}
-                          >
-                            {s.label}
-                          </span>
-                          <span className="truncate text-sm text-fg-2">{STAGE_NOTE[s.id]}</span>
-                          <span className="pr-2 text-xs text-fg-3">{STATUS_LABEL[s.status]}</span>
-                        </Link>
-                      </li>
-                    ))}
-                  </ol>
-                </section>
+  return (
+    <div className="shrink-0 border-b border-line px-6 py-4">
+      <div className="mx-auto flex max-w-[1040px] flex-wrap items-center gap-x-8 gap-y-3">
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-xs text-fg-3">
+            {progress.hackathon?.name ?? 'Hackathon project'} · <TimeLeft deadline={progress.hackathon?.deadline ?? null} />
+          </p>
+          <h1 className="mt-0.5 truncate text-lg font-semibold tracking-tight">{projectName}</h1>
+        </div>
 
-                <section className="mt-10" aria-labelledby="activity-h">
-                  <SectionTitle meta="today">
-                    <span id="activity-h">Recent activity</span>
-                  </SectionTitle>
-                  <ul className="flex flex-col">
-                    {activity.map((a) => (
-                      <li key={a.t + a.text} className="grid grid-cols-[48px_16px_minmax(0,1fr)] items-baseline gap-x-2 py-1.5">
-                        <span className="font-mono text-xs text-fg-3">{a.t}</span>
-                        <StatusDot tone={a.who === 'agent' ? 'neutral' : 'ok'} className="self-center" />
-                        <span className="text-sm text-fg-2">
-                          {a.text}
-                          {a.who === 'agent' && <span className="text-fg-3"> · agent</span>}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              </div>
+        <div className="flex items-center gap-3">
+          <p className="hidden text-sm text-fg-2 lg:block">
+            <span className="text-fg-3">Next:</span> {next.title}
+          </p>
+          <Link to={next.to} className="btn btn-primary btn-sm">
+            {next.cta} <ArrowRight size={14} strokeWidth={2} aria-hidden />
+          </Link>
+        </div>
+      </div>
+    </div>
+  )
+}
 
-              {/* right: score (the one accent figure), rubric, clock */}
-              <aside className="flex min-w-0 flex-col gap-10">
-                <section aria-labelledby="score-h">
-                  <p id="score-h" className="text-xs text-fg-3">
-                    projected score
-                  </p>
-                  <p className="mt-1">
-                    <Numeral value={weightedScore} decimals={1} accent />
-                    <span className="text-lg font-bold text-fg-3"> /10</span>
-                  </p>
-                  <p className="mt-1 text-xs text-fg-3">from Judge Simulator, weighted by the rubric</p>
-                  <div className="mt-6 flex flex-col gap-3">
-                    <SectionTitle meta="coverage">Rubric</SectionTitle>
-                    {rubric.map((r) => (
-                      <ScoreBar key={r.criterion} label={r.criterion} hint={`${r.weight}%`} value={r.score} />
-                    ))}
-                  </div>
-                </section>
+function OverviewFrame({ children }: { children: React.ReactNode }) {
+  return <div className="mx-auto w-full max-w-[920px] px-6 pt-10 pb-24 sm:px-10">{children}</div>
+}
 
-                <section aria-labelledby="clock-h" className="border-t border-line pt-6">
-                  <SectionTitle meta={`ends ${deadlineLabel}`}>
-                    <span id="clock-h">Milestones</span>
-                  </SectionTitle>
-                  <ul className="flex flex-col">
-                    {hackathon.milestones.map((m) => {
-                      const at = hackathon.startsAt + m.hour * 3_600_000
-                      const passed = at <= now
-                      return (
-                        <li key={m.label} className="flex items-baseline justify-between border-t border-line py-2 text-sm">
-                          <span className={passed ? 'text-fg-3 line-through' : 'text-fg-2'}>{m.label}</span>
-                          <span className="text-fg-3">{passed ? 'passed' : `in ${formatRemaining(at - now)}`}</span>
-                        </li>
-                      )
-                    })}
-                  </ul>
-                </section>
-              </aside>
-            </div>
-          )}
-        </>
-      )}
-    </Page>
+/** "31h 12m left", "closes in 2d 5h", or "submissions closed": inline text. */
+function TimeLeft({ deadline }: { deadline: string | null }) {
+  const now = useNow(30_000)
+  const at = deadline ? Date.parse(deadline) : NaN
+  if (Number.isNaN(at)) return <span>no deadline set</span>
+  const left = at - now
+  if (left <= 0) return <span>submissions closed</span>
+  return (
+    <span className={cn(left < 6 * 3_600_000 && 'font-semibold text-warn')} title={`Due ${formatDeadline(at)}`}>
+      {formatLeft(left)} left
+    </span>
+  )
+}
+
+function Welcome({ onOpen }: { onOpen: () => void }) {
+  return (
+    <OverviewFrame>
+      <section className="card flex flex-col items-start p-8">
+        <Mark size={36} />
+        <h1 className="mt-5 text-xl font-bold tracking-tight">Start a project</h1>
+        <p className="mt-2 max-w-[52ch] text-sm text-fg-2">
+          Open the folder you are building your hackathon project in. HackMango keeps everything for it there, from the hackathon rules to the deck.
+        </p>
+        <button type="button" onClick={onOpen} className="btn btn-primary mt-6">
+          <FolderOpen size={16} strokeWidth={2} aria-hidden /> Open a project folder
+        </button>
+      </section>
+    </OverviewFrame>
   )
 }

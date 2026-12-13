@@ -26,6 +26,6 @@ export type IntakeResponse = {
   state: IntakeState | null
   /** The agent's latest result, before the user confirmed it. */
   parsed: HackathonContext | null
-  /** The confirmed details (.hackmate/hackathon.json). */
+  /** The confirmed details (.hackmango/hackathon.json). */
   confirmed: HackathonContext | null
 }

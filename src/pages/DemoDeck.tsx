@@ -1,139 +1,154 @@
 import { useState } from 'react'
-import { Presentation } from 'lucide-react'
-import { Button, Checkbox, EmptyState, Page, PageHeader, PageSkeleton, SectionTitle, Tabs } from '../components/ui'
+import { Link } from 'react-router'
+import { AlertTriangle, LoaderCircle, Presentation, Square } from 'lucide-react'
+import { problemKeyOf } from '../../shared/blueprint/schemas'
+import type { DeckState } from '../../shared/deck/schemas'
+import { useShell } from '../components/shell/shell-context'
+import { deckCalls } from '../../shared/tokens'
+import { Button, Callout, EmptyState, Page, PageHeader, PageSkeleton, TokenEstimate } from '../components/ui'
+import { errorMessage } from '../lib/api'
+import { useDeck } from '../lib/deck-api'
 import { cn } from '../lib/cn'
-import { useDemoState } from '../lib/demo-state'
-import { backupChecklist, demoLimitSec, script, slides } from '../mock/demo'
+import { formatDuration, useTicker } from '../lib/finder-api'
+import { DeckBuilder } from './deck/DeckBuilder'
 
-const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
+const DESCRIPTION = 'The pitch deck and demo script, drafted from your blueprint: what is on screen, what you say, and how long each part takes.'
 
+/** Deck: the agent drafts the deck from the blueprint, then it is yours to edit, present and export. */
 export default function DemoDeck() {
-  const state = useDemoState()
-  const [tab, setTab] = useState('script')
-  const [checks, setChecks] = useState(backupChecklist.map((c) => c.done))
-  const total = script.reduce((a, s) => a + s.sec, 0)
-  const over = total > demoLimitSec
-  // Start time of each section, for the "at" column.
-  const starts = script.map((_, i) => script.slice(0, i).reduce((a, s) => a + s.sec, 0))
+  const { selected, folder } = useShell()
+  const dk = useDeck(!!folder, selected ? problemKeyOf(selected) : '')
+  const d = dk.data
+  const running = d?.state?.status === 'running'
+
+  if (d?.deck && !running)
+    return (
+      <DeckBuilder
+        // A new draft replaces the editor's copy; edits alone do not.
+        key={`${d.state?.startedAt}:${d.state?.status}`}
+        initial={d.deck}
+        stale={d.stale}
+        notice={d.state && d.state.status !== 'done' && d.state.status !== 'cancelled' ? d.state.message : null}
+        onRedraft={dk.start}
+      />
+    )
+
+  const stopped = d?.state && d.state.status !== 'done' && !running ? d.state : null
 
   return (
     <Page>
-      <PageHeader
-        eyebrow="pipeline · 05"
-        title="Demo & Deck"
-        description="A demo script timed to the second, the slides that support it, and a backup video in case the Wi-Fi dies."
-        meta={<span>preview: unlocks after Build Plan</span>}
-      />
-
-      {state === 'loading' ? (
-        <div className="mt-8">
-          <PageSkeleton rows={7} />
-        </div>
-      ) : state === 'empty' ? (
-        <div className="mt-8 max-w-[720px]">
+      <PageHeader title="Deck" description={DESCRIPTION} />
+      <div className="mt-8 flex max-w-[720px] flex-col gap-6">
+        {dk.error && (
+          <Callout tone="err" icon={AlertTriangle} title="Could not load the deck">
+            {dk.error}
+          </Callout>
+        )}
+        {!folder ? (
+          <EmptyState icon={Presentation} title="No project open" description="Open a project folder to draft its deck." />
+        ) : dk.loading ? (
+          <PageSkeleton rows={4} />
+        ) : !d ? null : !d.ready ? (
           <EmptyState
             icon={Presentation}
-            title="No demo script yet"
-            description="Drafted from the strategy and build plan once the first slice is demoable. Usually around hour 30."
+            title="No blueprint to pitch yet"
+            description="The deck is written from the blueprint: its pitch, its demo path and the judging plan. Draft the blueprint first."
             action={
-              <Button variant="primary" size="sm">
-                Draft script now
-              </Button>
+              <Link to="/blueprint" className="btn btn-primary btn-sm">
+                Open the Blueprint
+              </Link>
             }
           />
-        </div>
-      ) : (
-        <div className="mt-8 grid grid-cols-1 gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,8fr)_minmax(0,4fr)]">
-          <div className="min-w-0">
-            {/* focal: run time against the limit */}
-            <div className="flex flex-wrap items-end justify-between gap-6 border-b border-line pb-6">
-              <div>
-                <p className="text-xs text-fg-3">run time</p>
-                <p className="mt-1 flex items-baseline gap-2">
-                  <span className="text-display font-black tracking-tight text-accent">{mmss(total)}</span>
-                  <span className="text-lg font-bold text-fg-3">/ {mmss(demoLimitSec)}</span>
-                </p>
-              </div>
-              {/* the script as one proportional bar: each section's share of the limit */}
-              <div className="w-full max-w-[420px]">
-                <div className="flex h-2 gap-0.5" aria-hidden>
-                  {script.map((s) => (
-                    <span key={s.title} className="h-full bg-fg-3" style={{ width: `${(s.sec / demoLimitSec) * 100}%` }} />
-                  ))}
-                </div>
-                <p className={cn('mt-2 text-xs', over ? 'text-err' : 'text-fg-3')}>
-                  {over ? `${total - demoLimitSec}s over the limit` : `${demoLimitSec - total}s spare`}
-                </p>
-              </div>
-            </div>
-
-            <Tabs
-              className="mt-6"
-              label="Demo"
-              value={tab}
-              onChange={setTab}
-              tabs={[
-                { id: 'script', label: 'Script', count: script.length },
-                { id: 'slides', label: 'Slides', count: slides.length },
-              ]}
-            />
-
-            {tab === 'script' ? (
-              <table className="mt-2 w-full border-collapse text-left">
-                <thead>
-                  <tr className="border-b border-line text-xs text-fg-3">
-                    <th className="w-16 py-2 font-medium">at</th>
-                    <th className="w-28 py-2 font-medium">section</th>
-                    <th className="py-2 font-medium">show</th>
-                    <th className="py-2 font-medium">say</th>
-                    <th className="w-12 py-2 text-right font-medium">sec</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {script.map((s, i) => {
-                    return (
-                      <tr key={s.title} className="border-b border-line align-top">
-                        <td className="py-3 font-mono text-xs text-fg-3">{mmss(starts[i])}</td>
-                        <td className="py-3 pr-4 text-sm font-medium">{s.title}</td>
-                        <td className="py-3 pr-4 text-sm text-fg-2">{s.show}</td>
-                        <td className="py-3 pr-4 text-sm">“{s.say}”</td>
-                        <td className="py-3 text-right text-sm text-fg-2">{s.sec}</td>
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              </table>
-            ) : (
-              <ol className="mt-2">
-                {slides.map((s, i) => (
-                  <li key={s.title} className="grid grid-cols-[40px_minmax(0,1fr)_minmax(0,1fr)] items-baseline gap-x-4 border-b border-line py-3">
-                    <span className="text-xs text-fg-3">{String(i + 1).padStart(2, '0')}</span>
-                    <span className="text-sm font-medium">{s.title}</span>
-                    <span className="text-sm text-fg-2">{s.note}</span>
-                  </li>
-                ))}
-              </ol>
+        ) : running ? (
+          <Drafting state={d.state!} onCancel={dk.cancel} />
+        ) : (
+          <>
+            {stopped && stopped.status !== 'cancelled' && (
+              <Callout tone={stopped.status === 'failed' ? 'err' : 'warn'} icon={AlertTriangle} title="The deck could not be drafted">
+                {stopped.message}
+              </Callout>
             )}
-          </div>
-
-          <aside className="min-w-0">
-            <SectionTitle meta={`${checks.filter(Boolean).length} of ${checks.length}`}>Backup video</SectionTitle>
-            <ul className="border-t border-line">
-              {backupChecklist.map((c, i) => (
-                <li key={c.item} className="border-b border-line py-2.5">
-                  <Checkbox checked={checks[i]} onChange={(v) => setChecks((x) => x.map((y, j) => (j === i ? v : y)))}>
-                    <span className={cn('text-sm', checks[i] ? 'text-fg-3 line-through' : 'text-fg')}>{c.item}</span>
-                  </Checkbox>
-                </li>
-              ))}
-            </ul>
-            <p className="mt-4 text-xs text-fg-3">
-              Record it after the final dry run, not before. Judges accept a video when the live demo fails; most events
-              require one anyway.
-            </p>
-          </aside>
-        </div>
-      )}
+            <StartPanel onStart={dk.start} />
+          </>
+        )}
+      </div>
     </Page>
+  )
+}
+
+const OUTPUTS = [
+  { title: 'Slides', detail: '6 to 9, one idea each' },
+  { title: 'Demo script', detail: 'What you say, timed to the limit' },
+  { title: 'PDF', detail: 'Export once you have edited it' },
+]
+
+function StartPanel({ onStart }: { onStart: () => Promise<void> }) {
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState<string | null>(null)
+  const go = async () => {
+    setBusy(true)
+    setErr(null)
+    try {
+      await onStart()
+    } catch (e) {
+      setErr(errorMessage(e))
+      setBusy(false)
+    }
+  }
+  return (
+    <div className="max-w-[440px] rounded-lg border border-line bg-surface-1 p-1.5 shadow-hi">
+      <div className="px-3.5 pt-3.5">
+        <p className="label">next step</p>
+        <h3 className="mt-1.5 text-lg font-bold tracking-tight text-balance">Turn the blueprint into a pitch.</h3>
+        <p className="mt-1.5 text-sm text-fg-2">Your agent writes the deck around the live demo. It only uses numbers that are in your evidence.</p>
+        <ul className="mt-4 border-t border-line">
+          {OUTPUTS.map((o) => (
+            <li key={o.title} className="flex items-baseline justify-between gap-3 border-b border-line py-2">
+              <span className="shrink-0 text-sm font-medium">{o.title}</span>
+              <span className="truncate text-right text-xs text-fg-3">{o.detail}</span>
+            </li>
+          ))}
+        </ul>
+        <p className="mt-3 mb-3 text-xs text-fg-3">
+          1 agent call · strongest model · about 1 to 3 min · <TokenEstimate calls={deckCalls()} />
+        </p>
+      </div>
+      <button type="button" className="btn btn-brand h-10 w-full rounded-md" aria-busy={busy || undefined} disabled={busy} onClick={go}>
+        {busy ? <LoaderCircle size={16} strokeWidth={2} className="animate-spin" aria-hidden /> : <Presentation size={16} strokeWidth={1.75} aria-hidden />}
+        Draft the deck
+      </button>
+      {err && <p className="px-2 pt-2 pb-1 text-sm text-err">{err}</p>}
+    </div>
+  )
+}
+
+function Drafting({ state, onCancel }: { state: DeckState; onCancel: () => Promise<void> }) {
+  const now = useTicker(true)
+  const [cancelling, setCancelling] = useState(false)
+  return (
+    <div className="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-6" role="status">
+      <div>
+        <p className="flex items-center gap-2 text-xs text-fg-3">
+          <LoaderCircle size={12} strokeWidth={2} className={cn('animate-spin text-brand')} aria-hidden /> drafting the deck
+        </p>
+        <p className="mt-1 text-xl font-bold tracking-tight">{formatDuration(now - Date.parse(state.startedAt))}</p>
+        <p className="mt-2 max-w-[52ch] text-sm text-fg-2">Your agent is writing the slides and the demo script from the blueprint. Your saved deck, if you have one, stays until this finishes.</p>
+      </div>
+      <Button
+        size="sm"
+        icon={Square}
+        loading={cancelling}
+        onClick={async () => {
+          setCancelling(true)
+          try {
+            await onCancel()
+          } finally {
+            setCancelling(false)
+          }
+        }}
+      >
+        Stop
+      </Button>
+    </div>
   )
 }

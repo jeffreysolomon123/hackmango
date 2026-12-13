@@ -58,7 +58,7 @@ describe('intake', () => {
 
     const edited = { ...b.parsed!, name: 'Edited name' }
     expect((await s.call('POST', '/api/intake/confirm', { hackathonContext: edited })).status).toBe(200)
-    const file = HackathonContext.parse(JSON.parse(await readFile(join(s.root, '.hackmate', 'hackathon.json'), 'utf8')))
+    const file = HackathonContext.parse(JSON.parse(await readFile(join(s.root, '.hackmango', 'hackathon.json'), 'utf8')))
     expect(file.name).toBe('Edited name')
     expect((await get(s)).confirmed!.name).toBe('Edited name')
   })

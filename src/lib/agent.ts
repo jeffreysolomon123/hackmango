@@ -11,7 +11,7 @@ export const ACCESS_LEVELS: { id: Access; label: string; hint: string }[] = [
   { id: 'full', label: 'Full access', hint: 'Edits files and runs commands without asking.' },
 ]
 
-/** Top-bar model ids → Claude Code model ids. Codex uses its own default. */
+/** Top-bar model ids → Claude Code model ids. Codex and Antigravity use their own default. */
 const CLAUDE_MODEL: Record<string, string> = {
   sonnet: 'claude-sonnet-5-5',
   opus: 'claude-opus-5-5',

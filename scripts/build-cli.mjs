@@ -1,0 +1,22 @@
+// Bundles the server and the `hackmango` command into one file, dist-server/hackmango.js,
+// with every dependency inlined: the published package installs nothing else.
+import { build } from 'esbuild'
+import { readFileSync } from 'node:fs'
+
+const { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
+
+await build({
+  entryPoints: ['server/cli.ts'],
+  outfile: 'dist-server/hackmango.js',
+  bundle: true,
+  platform: 'node',
+  target: 'node20',
+  format: 'esm',
+  minify: false,
+  sourcemap: false,
+  legalComments: 'none',
+  define: { __HACKMANGO_VERSION__: JSON.stringify(version) },
+  // Express and friends are CommonJS and require() Node built-ins.
+  banner: { js: "import { createRequire as __createRequire } from 'node:module'; const require = __createRequire(import.meta.url);" },
+  logLevel: 'info',
+})

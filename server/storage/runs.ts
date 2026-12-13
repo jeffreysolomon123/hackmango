@@ -1,8 +1,9 @@
 // Run files inside the project folder (spec §3):
-//   <project>/.hackmate/finder/runs/<runId>/{run.json, events.jsonl, stages/*.json}
+//   <project>/.hackmango/finder/runs/<runId>/{run.json, events.jsonl, stages/*.json}
 
 import { randomBytes } from 'node:crypto'
-import { readdir } from 'node:fs/promises'
+import { existsSync } from 'node:fs'
+import { readdir, rename } from 'node:fs/promises'
 import { join } from 'node:path'
 import {
   RunMeta,
@@ -16,8 +17,19 @@ import {
 import { readJson, readJsonIfValid, writeJsonAtomic } from './atomic.ts'
 import { EventLog } from './events.ts'
 
-export const hackmateDir = (project: string) => join(project, '.hackmate')
-export const runsDir = (project: string) => join(hackmateDir(project), 'finder', 'runs')
+export const hackmangoDir = (project: string) => join(project, '.hackmango')
+
+/**
+ * The folder was called .hackmate before the rename. Opening such a project moves it
+ * to .hackmango once. Returns true when it moved something.
+ */
+export async function migrateProjectDir(project: string): Promise<boolean> {
+  const legacy = join(project, '.hackmate')
+  if (existsSync(hackmangoDir(project)) || !existsSync(legacy)) return false
+  await rename(legacy, hackmangoDir(project))
+  return true
+}
+export const runsDir = (project: string) => join(hackmangoDir(project), 'finder', 'runs')
 export const runDir = (project: string, runId: string) => join(runsDir(project), runId)
 export const runFile = (project: string, runId: string) => join(runDir(project, runId), 'run.json')
 export const eventsFile = (project: string, runId: string) => join(runDir(project, runId), 'events.jsonl')

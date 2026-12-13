@@ -8,13 +8,13 @@ import type {
   HackathonContext,
   RunMeta,
   SelectedProblem,
-  Twist,
 } from '../../shared/finder/schemas'
+import type { ChatState } from '../../shared/finder/chat'
 import { api } from './api'
 
 export type ProjectInfo = { path: string; name: string }
 export type AgentStatusInfo = {
-  name: 'claude-code' | 'codex' | 'mock'
+  name: 'claude-code' | 'codex' | 'antigravity' | 'mock'
   installed: boolean
   version: string | null
   loggedIn: boolean | null
@@ -36,8 +36,13 @@ export const projectApi = {
   pickNative: () => api<{ path: string }>('POST', '/api/pick-folder'),
 }
 
+export type ServerAgent = 'claude-code' | 'codex' | 'antigravity'
+
 export const agentApi = {
   status: (refresh = false) => api<AgentStatusInfo>('GET', `/api/agent/status${refresh ? '?refresh=1' : ''}`),
+  /** The agent that runs the pipeline, from ~/.hackmango/config.json. */
+  current: () => api<{ agent: ServerAgent }>('GET', '/api/agent'),
+  select: (agent: ServerAgent) => api<{ agent: ServerAgent; status: AgentStatusInfo }>('POST', '/api/agent/select', { agent }),
 }
 
 export const finderApi = {
@@ -49,8 +54,17 @@ export const finderApi = {
     api<{ run: RunMeta }>('POST', `/api/finder/runs/${id}/confirm-context`, { hackathonContext }),
   cancel: (id: string) => api<{ run: RunMeta }>('POST', `/api/finder/runs/${id}/cancel`, {}),
   resume: (id: string) => api<{ run: RunMeta }>('POST', `/api/finder/runs/${id}/resume`, {}),
-  twist: (id: string, twist: Twist) => api<{ runId: string; run: RunMeta }>('POST', `/api/finder/runs/${id}/twist`, { twist }),
-  select: (id: string, candidateId: string) => api<{ selected: SelectedProblem }>('POST', `/api/finder/runs/${id}/select`, { candidateId }),
+  select: (id: string, candidateId: string, proposalId?: string) =>
+    api<{ selected: SelectedProblem }>('POST', `/api/finder/runs/${id}/select`, { candidateId, proposalId }),
+}
+
+/** The saved problem chat of a finished run. */
+export const chatApi = {
+  get: (id: string) => api<{ chat: ChatState }>('GET', `/api/finder/runs/${id}/chat`),
+  send: (id: string, message: string) => api<{ chat: ChatState }>('POST', `/api/finder/runs/${id}/chat`, { message }),
+  retry: (id: string) => api<{ chat: ChatState }>('POST', `/api/finder/runs/${id}/chat/retry`, {}),
+  cancel: (id: string) => api<{ chat: ChatState }>('POST', `/api/finder/runs/${id}/chat/cancel`, {}),
+  clear: (id: string) => api<{ chat: ChatState }>('POST', `/api/finder/runs/${id}/chat/clear`, {}),
 }
 
 /* ---------------------------------------------------------------- active run id, per project */

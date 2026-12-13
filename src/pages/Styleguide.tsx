@@ -83,7 +83,7 @@ const COLOURS: { group: string; items: { token: string; value: string; use: stri
       { token: 'bg', value: '#0c0c0a', use: 'App canvas, top bar.' },
       { token: 'surface-1', value: '#121210', use: 'Sidebar, cards, dialogs.' },
       { token: 'surface-2', value: '#191916', use: 'Inputs, row hover.' },
-      { token: 'surface-3', value: '#21211d', use: 'Active nav item, selected row, tooltip.' },
+      { token: 'surface-3', value: '#21211d', use: 'Selected row, tooltip.' },
     ],
   },
   {
@@ -96,9 +96,9 @@ const COLOURS: { group: string; items: { token: string; value: string; use: stri
   {
     group: 'Text',
     items: [
-      { token: 'fg', value: '#ecece4', use: 'Headings, values, primary text.', contrast: '16.5' },
-      { token: 'fg-2', value: '#a3a399', use: 'Body copy, secondary labels.', contrast: '7.7' },
-      { token: 'fg-3', value: '#8a8a81', use: 'Metadata, axis labels, hints.', contrast: '5.6' },
+      { token: 'fg', value: '#f4efe4', use: 'Headings, values, primary text.', contrast: '17.1' },
+      { token: 'fg-2', value: '#a39b8a', use: 'Body copy, secondary labels.', contrast: '7.1' },
+      { token: 'fg-3', value: '#958d7c', use: 'Metadata, axis labels, hints.', contrast: '5.9' },
     ],
   },
   {
@@ -106,16 +106,16 @@ const COLOURS: { group: string; items: { token: string; value: string; use: stri
     items: [
       {
         token: 'accent',
-        value: '#e3e3e3',
-        use: 'Active state, primary action, the one key figure per page. Under 5% of any screen.',
-        contrast: '15.3',
+        value: '#ffb020',
+        use: 'Mango. Primary action (text in on-mango #1f1500), active nav (mango-soft fill), filled rubric bars, the one key figure per page.',
+        contrast: '10.7',
       },
     ],
   },
   {
     group: 'Status (muted)',
     items: [
-      { token: 'ok', value: '#84b08a', use: 'Dot or text only. Passed, connected.', contrast: '8.0' },
+      { token: 'ok', value: '#7bc96f', use: 'Leaf. Completed ticks, connected dot; dot or text only.', contrast: '9.7' },
       { token: 'warn', value: '#d0a65e', use: 'Dot or text only. At risk, over budget.', contrast: '8.7' },
       { token: 'err', value: '#d97c6a', use: 'Dot or text only. Failed, missing.', contrast: '6.6' },
     ],

@@ -16,7 +16,7 @@ afterEach(async () => {
 })
 
 /** A fresh temp directory, removed after the test. */
-export async function tempDir(prefix = 'hackmate-test-') {
+export async function tempDir(prefix = 'hackmango-test-') {
   const dir = await mkdtemp(join(tmpdir(), prefix))
   cleanups.push(() => rm(dir, { recursive: true, force: true }))
   return dir
@@ -28,8 +28,8 @@ export async function tempDir(prefix = 'hackmate-test-') {
  * tests must never start the real Claude Code CLI.
  */
 export async function startServer(opts: AppOptions = {}) {
-  const home = opts.homeDir ?? (await tempDir('hackmate-home-'))
-  const configDir = opts.configDir ?? join(home, '.hackmate-config')
+  const home = opts.homeDir ?? (await tempDir('hackmango-home-'))
+  const configDir = opts.configDir ?? join(home, '.hackmango-config')
   // Never open a real file manager from a test: record what would have been shown.
   const revealed: string[] = []
   const built = createApp({
@@ -48,7 +48,7 @@ export async function startServer(opts: AppOptions = {}) {
   await new Promise<void>((r) => server.once('listening', () => r()))
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
   cleanups.push(async () => {
-    await Promise.all([built.finder.shutdown(), built.blueprint.shutdown(), built.intake.shutdown()]) // stop runs before their temp folders are deleted
+    await Promise.all([built.finder.shutdown(), built.blueprint.shutdown(), built.blueprintChat.shutdown(), built.build.shutdown(), built.deck.shutdown(), built.deckChat.shutdown(), built.intake.shutdown()]) // stop runs before their temp folders are deleted
     await new Promise<void>((r) => {
       server.closeAllConnections()
       server.close(() => r())

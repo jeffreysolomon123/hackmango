@@ -253,7 +253,7 @@ export type ModelConfig = z.infer<typeof ModelConfig>
 
 export const RunMeta = z.object({
   id: z.string(),
-  parentRunId: z.string().nullable(), // set for twist runs
+  parentRunId: z.string().nullable(), // set for twist runs (a retired feature; old runs still carry it)
   twist: Twist.nullable(),
   mode: FinderMode,
   depth: Depth,
@@ -350,5 +350,8 @@ export type CreateRunRequest = z.infer<typeof CreateRunRequest>
 
 export const OpenProjectRequest = z.object({ path: z.string().min(1) })
 export const ConfirmContextRequest = z.object({ hackathonContext: HackathonContext })
-export const TwistRequest = z.object({ twist: Twist })
-export const SelectRequest = z.object({ candidateId: z.string().min(1) })
+export const SelectRequest = z.object({
+  candidateId: z.string().min(1),
+  /** A revised version from the problem chat, based on candidateId. */
+  proposalId: z.string().min(1).optional(),
+})

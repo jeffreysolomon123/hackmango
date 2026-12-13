@@ -1,10 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Outlet, useLocation, useNavigate } from 'react-router'
+import { Outlet, useLocation } from 'react-router'
 import type { SelectedProblem } from '../../../shared/finder/schemas'
 import { agentApi, projectApi, type AgentStatusInfo, type ProjectInfo } from '../../lib/finder-api'
 import { intakeApi } from '../../lib/intake-api'
 import { FolderModal } from './FolderModal'
-import { ShellContext, type Access, type AgentStatus, type ShellState } from './shell-context'
+import { useProgress } from '../../lib/progress'
+import { useSystemThemeSync } from '../../lib/theme'
+import { refreshTokenStats } from '../../lib/tokens'
+import { problemKeyOf } from '../../../shared/blueprint/schemas'
+import { agentForModel, agentFromServer, DEFAULT_MODEL, SERVER_AGENT, ShellContext, type Access, type AgentStatus, type ShellState } from './shell-context'
 import { Sidebar } from './Sidebar'
 
 const COLLAPSE_KEY = 'hackmate.sidebar.collapsed'
@@ -22,11 +26,11 @@ const isTyping = (el: EventTarget | null) =>
 
 export function AppShell() {
   const location = useLocation()
-  const navigate = useNavigate()
+  useSystemThemeSync()
   const [collapsed, setCollapsedState] = useState(readCollapsed)
   const [folder, setFolder] = useState<ProjectInfo | null>(null)
   const [projectLoading, setProjectLoading] = useState(true)
-  const [model, setModel] = useState('sonnet')
+  const [model, setModelState] = useState('sonnet')
   const [agentStatus, setAgentStatus] = useState<AgentStatus>('checking')
   const [agent, setAgent] = useState<AgentStatusInfo | null>(null)
   const [selected, setSelected] = useState<SelectedProblem | null>(null)
@@ -44,6 +48,26 @@ export function AppShell() {
       setAgentStatus('offline')
     }
   }, [])
+
+  // Picking a model of another agent switches the agent that runs everything (saved on the server).
+  const setModel = useCallback(
+    (m: string) => {
+      const next = agentForModel(m)
+      const switching = next !== agentForModel(model)
+      setModelState(m)
+      if (!switching) return
+      setAgentStatus('checking')
+      agentApi
+        .select(SERVER_AGENT[next])
+        .then(({ status }) => {
+          setAgent(status)
+          setAgentStatus(status.installed && status.loggedIn !== false ? 'connected' : 'offline')
+          refreshTokenStats() // projections follow the agent
+        })
+        .catch(() => setAgentStatus('offline'))
+    },
+    [model],
+  )
 
   const refreshHackathon = useCallback(async () => {
     try {
@@ -68,7 +92,12 @@ export function AppShell() {
     let cancelled = false
     projectApi
       .get()
-      .then(({ project }) => !cancelled && setFolder(project))
+      .then(({ project }) => {
+        if (cancelled) return
+        setFolder(project)
+        // No project yet (first run, or `hackmango` started outside a project): ask for one.
+        if (!project) setFolderOpen(true)
+      })
       .catch(() => {})
       .finally(() => !cancelled && setProjectLoading(false))
     agentApi
@@ -79,6 +108,15 @@ export function AppShell() {
         setAgentStatus(s.installed && s.loggedIn !== false ? 'connected' : 'offline')
       })
       .catch(() => !cancelled && setAgentStatus('offline'))
+    // Start on the agent the server is set to.
+    agentApi
+      .current()
+      .then(({ agent: a }) => {
+        if (cancelled) return
+        const id = agentFromServer(a)
+        setModelState((m) => (agentForModel(m) === id ? m : DEFAULT_MODEL[id]))
+      })
+      .catch(() => {})
     return () => {
       cancelled = true
     }
@@ -102,6 +140,9 @@ export function AppShell() {
   }, [folder])
   const selectedForProject = folder ? selected : null
   const hackathonForProject = !!folder && hackathonConfirmed
+  // Pipeline progress for the sidebar and Overview; re-read on every page change.
+  const progressKey = `${folder?.path ?? ''}|${selectedForProject ? problemKeyOf(selectedForProject) : ''}|${hackathonForProject}|${location.pathname}`
+  const { progress, loaded: progressLoaded, refresh: refreshProgress } = useProgress(!!folder, !!selectedForProject, progressKey)
 
   const openProject = useCallback(async (path: string) => {
     const { project } = await projectApi.open(path)
@@ -151,28 +192,23 @@ export function AppShell() {
       access,
       setAccess,
       openFolderModal: () => setFolderOpen(true),
+      progress,
+      progressLoaded,
+      refreshProgress,
     }),
-    [collapsed, folder, projectLoading, openProject, model, agentStatus, agent, refreshAgent, selectedForProject, refreshSelected, hackathonForProject, refreshHackathon, access],
+    [collapsed, folder, projectLoading, openProject, model, setModel, agentStatus, agent, refreshAgent, selectedForProject, refreshSelected, hackathonForProject, refreshHackathon, access, progress, progressLoaded, refreshProgress],
   )
 
   return (
     <ShellContext.Provider value={state}>
-      {/* canvas: sidebar flush on the left, content in a raised panel inset by 8px.
-          The gradient sits on the whole canvas, so the sidebar and the strip around the panel match. */}
-      <div className="flex h-screen min-w-0 overflow-hidden bg-bg" style={{ backgroundImage: 'var(--sidebar-gradient)' }}>
-        <Sidebar onNewChat={() => navigate('/chat', { state: { fresh: Date.now() } })} />
-        <div className="flex min-w-0 flex-1 flex-col py-2 pr-2">
-          <div
-            className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-line bg-surface-1 shadow-hi"
-            style={{ backgroundImage: 'var(--panel-glow)' }}
-          >
-            <main className="min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]">
-              <div key={location.pathname} className="reveal h-full">
-                <Outlet />
-              </div>
-            </main>
+      {/* white sidebar on the left, pages on the warm canvas */}
+      <div className="flex h-screen min-w-0 overflow-hidden bg-bg">
+        <Sidebar />
+        <main className="min-h-0 min-w-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]">
+          <div key={location.pathname} className="reveal h-full">
+            <Outlet />
           </div>
-        </div>
+        </main>
       </div>
       <FolderModal
         key={folderOpen ? 'open' : 'closed'}

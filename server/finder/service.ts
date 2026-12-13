@@ -1,7 +1,7 @@
 // Run operations behind the Finder API (spec §7): start, the context gate,
-// cancel, resume, twist and select. One RunController per active run.
+// cancel, resume and select. One RunController per active run.
 
-import { copyFile, readdir } from 'node:fs/promises'
+import { readdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import {
   FinalistsOutput,
@@ -11,14 +11,14 @@ import {
   RunMeta,
   SelectedProblem,
   UserProfile,
-  type Twist,
 } from '../../shared/finder/schemas.ts'
 import type { AgentRunner } from '../agents/runner.ts'
 import type { ConfigStore } from '../config.ts'
 import { HttpError } from '../http.ts'
 import { readJsonIfValid, writeJsonAtomic } from '../storage/atomic.ts'
 import { EventLog } from '../storage/events.ts'
-import { createRun, eventsFile, hackmateDir, readRun, stageFile, stagesDir, writeRun } from '../storage/runs.ts'
+import { eventsFile, hackmangoDir, readRun, stageFile, stagesDir, writeRun } from '../storage/runs.ts'
+import { findProposal } from './chat.ts'
 import { ensureStagesDir, RunController } from './pipeline.ts'
 import type { Verifier } from './verify.ts'
 import type { PageReader } from '../web/page-text.ts'
@@ -95,7 +95,7 @@ export class FinderService {
     const meta = await this.load(root, runId)
     if (meta.status !== 'created') throw new HttpError(409, 'conflict', `This run is ${meta.status}; use resume instead.`)
     // The profile is project state (spec §3); the latest run's profile wins.
-    await writeJsonAtomic(join(hackmateDir(root), 'profile.json'), meta.inputs.profile, UserProfile)
+    await writeJsonAtomic(join(hackmangoDir(root), 'profile.json'), meta.inputs.profile, UserProfile)
     return this.launch(root, meta)
   }
 
@@ -104,7 +104,7 @@ export class FinderService {
     const meta = await this.load(root, runId)
     if (meta.status !== 'waiting') throw new HttpError(409, 'conflict', 'This run is not waiting for context approval.')
     await writeJsonAtomic(stageFile(root, runId, 'context'), ctx, HackathonContext)
-    await writeJsonAtomic(join(hackmateDir(root), 'hackathon.json'), ctx, HackathonContext)
+    await writeJsonAtomic(join(hackmangoDir(root), 'hackathon.json'), ctx, HackathonContext)
     meta.contextConfirmed = true
     await writeRun(root, meta)
     return this.launch(root, meta)
@@ -146,57 +146,46 @@ export class FinderService {
     return this.launch(root, meta)
   }
 
-  /**
-   * A twist re-runs stages 4-8 as a new run linked to its parent, reusing the
-   * parent's context, search space and evidence (spec §6, "Twists").
-   */
-  async twist(root: string, runId: string, twist: Twist) {
-    const parent = await this.load(root, runId)
-    if (parent.status !== 'done') throw new HttpError(409, 'conflict', 'Twists are available once a run has finished.')
-    const { models } = await this.config.read()
-    const child = await createRun(root, { mode: parent.mode, depth: parent.depth, inputs: parent.inputs, models: parent.models }, models, {
-      parentRunId: parent.id,
-      twist,
-    })
-    const from = stagesDir(root, parent.id)
-    const to = stagesDir(root, child.id)
-    await ensureStagesDir(root, child.id)
-    for (const f of await readdir(from)) if (/^0[123]-.+\.json$/.test(f)) await copyFile(join(from, f), join(to, f))
-    const at = new Date().toISOString()
-    for (const s of ['context', 'searchspace', 'lenses'] as const)
-      child.stages[s] = { status: 'done', startedAt: at, finishedAt: at, error: null, progress: null }
-    child.contextConfirmed = true
-    await writeRun(root, child)
-    return this.launch(root, child)
-  }
-
-  /** Writes the handoff to Blueprint: .hackmate/selected-problem.json (spec §6). */
-  async select(root: string, runId: string, candidateId: string): Promise<SelectedProblem> {
+  /** Writes the handoff to Blueprint: .hackmango/selected-problem.json (spec §6). */
+  async select(root: string, runId: string, candidateId: string, proposalId?: string): Promise<SelectedProblem> {
     const meta = await this.load(root, runId)
     if (meta.status !== 'done') throw new HttpError(409, 'conflict', 'Choose a problem once the run has finished.')
     const nov = await readJsonIfValid(stageFile(root, runId, 'novelty'), NoveltyOutput)
     const fin = await readJsonIfValid(stageFile(root, runId, 'finalize'), FinalistsOutput)
     const ctx = await readJsonIfValid(stageFile(root, runId, 'context'), HackathonContext)
-    const candidate = nov?.candidates.find((c) => c.id === candidateId)
-    if (!nov || !ctx || !candidate) throw new HttpError(404, 'not_found', 'That candidate is not part of this run.')
+    const base = nov?.candidates.find((c) => c.id === candidateId)
+    if (!nov || !ctx || !base) throw new HttpError(404, 'not_found', 'That candidate is not part of this run.')
+    const baseFinalist = fin?.finalists.find((f) => f.candidateId === candidateId) ?? null
+    const baseNovelty = nov.checks.find((c) => c.candidateId === candidateId) ?? null
+
+    // A chat proposal is chosen as its own candidate (its own id), built on the base's evidence.
+    const proposal = proposalId ? await findProposal(root, runId, proposalId) : null
+    if (proposalId && (!proposal || proposal.baseCandidateId !== candidateId))
+      throw new HttpError(404, 'not_found', 'That suggestion is not part of this chat.')
+    const candidate = proposal
+      ? { ...base, id: proposal.id, title: proposal.title, statement: proposal.statement, who: proposal.who, currentWorkaround: proposal.currentWorkaround, angleNote: proposal.angleNote }
+      : base
 
     const evidence = []
     for (const f of await readdir(stagesDir(root, runId))) {
       if (!/^03-lens-.+\.json$/.test(f)) continue
       const lens = await readJsonIfValid(join(stagesDir(root, runId), f), LensOutput)
-      for (const item of lens?.items ?? []) if (candidate.evidenceIds.includes(item.id)) evidence.push(item)
+      for (const item of lens?.items ?? []) if (base.evidenceIds.includes(item.id)) evidence.push(item)
     }
     const selected: SelectedProblem = {
       selectedAt: new Date().toISOString(),
       runId,
       candidate,
-      finalist: fin?.finalists.find((f) => f.candidateId === candidateId) ?? null,
+      finalist:
+        proposal && baseFinalist
+          ? { ...baseFinalist, candidateId: proposal.id, oneLiner: proposal.oneLiner, summary: proposal.summary, who: proposal.who, today: proposal.currentWorkaround, demoGoldenPath: proposal.demoGoldenPath }
+          : baseFinalist,
       evidence,
-      novelty: nov.checks.find((c) => c.candidateId === candidateId) ?? null,
+      novelty: proposal && baseNovelty ? { ...baseNovelty, candidateId: proposal.id } : baseNovelty,
       hackathon: ctx,
       profile: meta.inputs.profile,
     }
-    await writeJsonAtomic(join(hackmateDir(root), 'selected-problem.json'), selected, SelectedProblem)
+    await writeJsonAtomic(join(hackmangoDir(root), 'selected-problem.json'), selected, SelectedProblem)
     return selected
   }
 }

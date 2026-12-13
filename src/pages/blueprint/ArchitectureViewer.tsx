@@ -2,6 +2,7 @@
 // buttons zoom around the pointer; drag to move; double-click zooms in; the
 // expand button goes full screen. Plain scrolling still scrolls the page.
 
+import { useTheme } from '../../lib/theme'
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { Link } from 'react-router'
 import { ArrowUpRight, Maximize2, Minimize2, ZoomIn, ZoomOut } from 'lucide-react'
@@ -24,9 +25,11 @@ function clamp(v: View, w: number, h: number): View {
   return { k, x: Math.min(0, Math.max(w - w * k, v.x)), y: Math.min(0, Math.max(h - h * k, v.y)) }
 }
 
-export function ArchitectureViewer({ spec }: { spec: DiagramSpec }) {
-  // A stable, dark-themed copy so the layout runs once per plan.
-  const themed = useMemo<DiagramSpec>(() => ({ ...spec, options: { ...spec.options, theme: 'dark' } }), [spec])
+/** `bare` drops the section title row (the caller supplies its own heading). */
+export function ArchitectureViewer({ spec, bare }: { spec: DiagramSpec; bare?: boolean }) {
+  // A stable copy in the app's theme, so the layout runs once per plan and theme.
+  const { theme } = useTheme()
+  const themed = useMemo<DiagramSpec>(() => ({ ...spec, options: { ...spec.options, theme } }), [spec, theme])
   const { scene, error } = useScene(themed)
 
   const frameRef = useRef<HTMLDivElement>(null)
@@ -103,6 +106,7 @@ export function ArchitectureViewer({ spec }: { spec: DiagramSpec }) {
 
   return (
     <section aria-label="Architecture">
+      {!bare && (
       <SectionTitle
         meta={
           <span className="flex items-baseline gap-4">
@@ -115,6 +119,7 @@ export function ArchitectureViewer({ spec }: { spec: DiagramSpec }) {
       >
         Architecture
       </SectionTitle>
+      )}
       <div className={cn('relative overflow-hidden rounded-md border border-line bg-bg', full && 'flex flex-col rounded-none border-0')}>
         {scene ? (
           <>

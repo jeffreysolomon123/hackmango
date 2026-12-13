@@ -11,12 +11,11 @@ export type Stage = {
 }
 
 export const pipeline: Stage[] = [
-  { id: 'intake', label: 'Intake', path: '/intake', status: 'done' },
-  { id: 'finder', label: 'Finder', path: '/finder', status: 'current' },
-  { id: 'blueprint', label: 'Blueprint', path: '/blueprint', status: 'locked' },
-  { id: 'demo-deck', label: 'Demo & Deck', path: '/demo-deck', status: 'locked' },
-  { id: 'judge', label: 'Judge Simulator', path: '/judge', status: 'locked' },
-  { id: 'submission', label: 'Submission', path: '/submission', status: 'locked' },
+  { id: 'intake', label: 'Details', path: '/intake', status: 'done' },
+  { id: 'finder', label: 'Idea', path: '/finder', status: 'current' },
+  { id: 'blueprint', label: 'Plan', path: '/blueprint', status: 'locked' },
+  { id: 'build', label: 'Build', path: '/build', status: 'locked' },
+  { id: 'demo-deck', label: 'Deck', path: '/demo-deck', status: 'locked' },
 ]
 
 /**

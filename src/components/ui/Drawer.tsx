@@ -8,12 +8,15 @@ export function Drawer({
   onClose,
   title,
   meta,
+  className,
   children,
 }: {
   open: boolean
   onClose: () => void
   title: string
   meta?: ReactNode
+  /** Extra classes on the sheet, e.g. a scoped theme. */
+  className?: string
   children: ReactNode
 }) {
   const ref = useRef<HTMLDialogElement>(null)
@@ -27,7 +30,7 @@ export function Drawer({
   return (
     <dialog
       ref={ref}
-      className="drawer"
+      className={className ? `drawer ${className}` : 'drawer'}
       aria-labelledby="drawer-title"
       onCancel={(e) => {
         e.preventDefault()

@@ -4,7 +4,7 @@
 import { readdir, realpath, stat } from 'node:fs/promises'
 import { basename, dirname, join } from 'node:path'
 import type { ConfigStore } from '../config.ts'
-import { recoverInterrupted } from '../storage/runs.ts'
+import { migrateProjectDir, recoverInterrupted } from '../storage/runs.ts'
 import { isInside, PathError, resolveInside } from './paths.ts'
 
 export type ProjectInfo = { path: string; name: string }
@@ -37,6 +37,11 @@ export class ProjectState {
       /* missing */
     }
     if (!isDir) throw new PathError(`Not a folder: ${path}`)
+    try {
+      await migrateProjectDir(path)
+    } catch (e) {
+      console.warn(`Could not rename ${path}/.hackmate to .hackmango: ${(e as Error).message}`)
+    }
     this.current = { path, name: basename(path) }
     await this.config.rememberProject(path)
     const interruptedRuns = await recoverInterrupted(path, this.ownerId)

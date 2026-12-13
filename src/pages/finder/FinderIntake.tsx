@@ -2,7 +2,9 @@ import { useEffect, useMemo, useState } from 'react'
 import { ArrowLeft, ArrowRight, Link2, Play } from 'lucide-react'
 import { estimatePlan } from '../../../shared/finder/plan'
 import { CreateRunRequest } from '../../../shared/finder/schemas'
-import { Button, Field, Input, Stepper, Textarea } from '../../components/ui'
+import { AGENT_NAMES, agentFromServer, useShell } from '../../components/shell/shell-context'
+import { Button, Field, Input, Stepper, Textarea, TokenEstimate } from '../../components/ui'
+import { finderCalls } from '../../../shared/tokens'
 import { errorMessage } from '../../lib/api'
 import { cn } from '../../lib/cn'
 import { finderApi } from '../../lib/finder-api'
@@ -37,6 +39,8 @@ export function FinderIntake({
   onCancel?: () => void
 }) {
   const [step, setStep] = useState(0)
+  const { agent } = useShell()
+  const agentName = agent ? AGENT_NAMES[agentFromServer(agent.name)] : 'agent'
   const [d, setD] = useState<IntakeDraft>(() => prefill ?? readDraft(projectPath) ?? EMPTY_DRAFT)
   const [showPaste, setShowPaste] = useState(!!d.pasted)
   const [error, setError] = useState('')
@@ -253,6 +257,8 @@ export function FinderIntake({
                       <span className="text-right text-xs whitespace-nowrap text-fg-3">
                         ~{p.totalCalls} calls
                         <br />
+                        <TokenEstimate calls={finderCalls(p.stages)} />
+                        <br />
                         {p.estimatedMinutes.low}–{p.estimatedMinutes.high} min
                       </span>
                     </label>
@@ -273,12 +279,13 @@ export function FinderIntake({
                   <span className="text-lg font-bold text-fg-3">
                     {plan.estimatedMinutes.low}–{plan.estimatedMinutes.high} min
                   </span>
+                  <TokenEstimate calls={finderCalls(plan.stages)} className="text-lg font-bold" />
                 </p>
               </div>
               <p className="max-w-[36ch] text-sm text-fg-2">
                 {isMock
                   ? 'Mock agent: canned answers, no tokens used.'
-                  : `Runs on your own Claude Code, ${plan.concurrency} calls at a time, and uses your plan's quota. Nothing runs until you press Start.`}
+                  : `Runs on your own ${agentName}, ${plan.concurrency} calls at a time, and uses your plan's quota. Nothing runs until you press Start.`}
               </p>
             </div>
             <h2 id="plan-h" className="mt-8 text-sm font-medium">
@@ -291,7 +298,8 @@ export function FinderIntake({
                     <td className="w-8 py-2.5 text-xs text-fg-3">{String(i + 1).padStart(2, '0')}</td>
                     <td className="py-2.5 pr-4 text-sm font-medium">{STAGE_LABEL[s.stage]}</td>
                     <td className="py-2.5 pr-4 text-sm text-fg-2">{s.note}</td>
-                    <td className="py-2.5 text-right text-sm">{s.calls || '–'}</td>
+                    <td className="py-2.5 pr-4 text-right text-sm">{s.calls || '–'}</td>
+                    <td className="py-2.5 text-right">{s.calls > 0 && <TokenEstimate calls={finderCalls([s])} label="" />}</td>
                   </tr>
                 ))}
               </tbody>

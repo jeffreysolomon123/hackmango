@@ -12,7 +12,8 @@ export const FIXTURES_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 
 /** What a scripted call does instead of answering normally. */
 export type MockBehavior = 'ok' | 'bad-json' | 'invalid-schema' | 'no-block' | 'crash' | 'hang' | 'quota' | 'auth'
 
-export type MockFixture = { tools: { tool: string; summary: string }[]; output: unknown }
+/** `input` and `result` are only streamed to calls with access 'build'. */
+export type MockFixture = { tools: { tool: string; summary: string; input?: Record<string, unknown>; result?: string }[]; output: unknown }
 
 /** Computes an output from the prompt, for steps whose answer depends on their input (judge, novelty…). Return undefined to use the fixture. */
 export type MockResponder = (ctx: { prompt: string; tag: string; part: string }) => unknown
@@ -91,7 +92,8 @@ export class MockAdapter implements AgentAdapter {
   }
 
   async *run(opts: AgentRunOptions): AsyncIterable<AgentEvent> {
-    assertSafeTools(opts.allowedTools)
+    assertSafeTools(opts.allowedTools, opts.access)
+    const detail = opts.access === 'build'
     const tag = opts.tag ?? 'unknown'
     const behavior = this.nextBehavior(tag)
     this.calls.push({ tag, prompt: opts.prompt, model: opts.model, allowedTools: opts.allowedTools, behavior })
@@ -121,13 +123,20 @@ export class MockAdapter implements AgentAdapter {
       computed === undefined ? await this.fixture(tag) : { tools: (await this.fixture(tag).catch(() => null))?.tools ?? [], output: computed }
 
     // Only stream tools this call was actually given.
+    let n = 0
     for (const t of fixture.tools.filter((t) => opts.allowedTools.includes(t.tool))) {
+      const id = `mock-tool-${++n}`
       await this.pause(opts.signal)
       if (opts.signal.aborted) return yield cancelled()
-      yield { type: 'tool_use', tool: t.tool, summary: t.summary }
+      yield { type: 'tool_use', tool: t.tool, summary: t.summary, ...(detail ? { id, input: t.input ?? {} } : null) }
       await this.pause(opts.signal)
       if (opts.signal.aborted) return yield cancelled()
-      yield { type: 'tool_result', isError: false, summary: `${(800 + Math.floor(Math.random() * 9000)).toLocaleString('en-US')} chars` }
+      yield {
+        type: 'tool_result',
+        isError: false,
+        summary: `${(800 + Math.floor(Math.random() * 9000)).toLocaleString('en-US')} chars`,
+        ...(detail ? { id, text: t.result ?? '' } : null),
+      }
     }
     await this.pause(opts.signal)
     if (opts.signal.aborted) return yield cancelled()

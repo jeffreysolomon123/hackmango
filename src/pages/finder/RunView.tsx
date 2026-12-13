@@ -1,14 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AlertTriangle, Check, CircleSlash, Square, X } from 'lucide-react'
 import { STAGE_IDS, type EvidenceItem, type RunMeta, type StageId, type StageStatus } from '../../../shared/finder/schemas'
-import { Button, SectionTitle, StatusDot } from '../../components/ui'
+import { estimatePlan } from '../../../shared/finder/plan'
+import { finderCalls } from '../../../shared/tokens'
+import { Button, SectionTitle, StatusDot, TokenEstimate } from '../../components/ui'
 import { cn } from '../../lib/cn'
 import { formatDuration, useTicker, type LoggedEvent } from '../../lib/finder-api'
 import { EvidenceDrawer, EvidenceRow } from './evidence'
 import { STAGE_LABEL } from './labels'
 
 function StageMarker({ status }: { status: StageStatus }) {
-  if (status === 'done') return <span className="grid size-4 place-items-center rounded-full bg-fg-2 text-bg"><Check size={10} strokeWidth={3.5} aria-hidden /></span>
+  if (status === 'done') return <span className="grid size-4 place-items-center rounded-full bg-ok text-bg"><Check size={10} strokeWidth={3.5} aria-hidden /></span>
   if (status === 'running')
     return (
       <span className="grid size-4 place-items-center rounded-full border-2 border-accent" aria-hidden>
@@ -87,6 +89,12 @@ export function RunView({ run, events, onCancel }: { run: RunMeta; events: Logge
   }, [feed.length])
 
   const current = STAGE_IDS.find((s) => run.stages[s].status === 'running')
+  // Projected tokens for the stages that have not finished yet.
+  const left = finderCalls(
+    estimatePlan(run.mode, run.depth, { hasContextSource: !!(run.inputs.hackathonUrl || run.inputs.hackathonText?.trim()) }).stages.filter(
+      (s) => run.stages[s.stage].status !== 'done' && run.stages[s.stage].status !== 'skipped',
+    ),
+  )
 
   return (
     <div className="mt-8">
@@ -102,6 +110,7 @@ export function RunView({ run, events, onCancel }: { run: RunMeta; events: Logge
         <span className="text-sm text-fg-2">
           <span className="font-bold text-fg">{run.agentCalls}</span> agent calls
         </span>
+        {run.status !== 'done' && <TokenEstimate calls={left} suffix=" left" className="text-sm" />}
         <span className="text-sm text-fg-2">
           <span className="font-bold text-fg">{evidence.length}</span> evidence · <span className="font-bold text-fg">{candidates}</span> candidates
         </span>

@@ -1,152 +1,212 @@
-import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
-import { useLocation } from 'react-router'
-import { AlertTriangle, ArrowUp, Check, Copy, FolderOpen, MessageSquarePlus, Wrench } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { AlertTriangle, ArrowDown, ArrowUp, Check, ChevronDown, Copy, History, SquarePen, X } from 'lucide-react'
+import { Mark } from '../components/shell/Logo'
+import { MascotSvg } from '../components/shell/MascotSvg'
 import { AGENT_NAMES, agentForModel, useShell } from '../components/shell/shell-context'
-import { Button, EmptyState, Kbd, Page, Select, StatusDot, Truncate } from '../components/ui'
+import { Button, RichText } from '../components/ui'
 import { ACCESS_LEVELS, connectAgent, sendChat, type Access } from '../lib/agent'
+import { deleteChat, loadChats, saveChat, titleFor, whenLabel, type SavedChat } from '../lib/chat-history'
 import { cn } from '../lib/cn'
-import { sampleThread } from '../mock/chat'
+import { splitHackathon } from '../lib/hackathon-from-chat'
+import { useReveal } from '../lib/use-reveal'
 import { models } from '../mock/workspace'
 import type { ChatMessage } from './chat-types'
+import { HackathonCard } from './home/HackathonCard'
 
 const time = () => new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
-let nextId = 0
-const id = () => `m${++nextId}`
+/** Unique across page loads, since chats are saved. */
+const id = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`
+
+const SUGGESTIONS = ['Summarise this codebase in five bullets', 'What should I build next?', 'Find the riskiest part of the code']
+const FIRST_STEPS = ['Help me fill in my hackathon details', 'How do I use HackMango?', 'Summarise this codebase in five bullets']
 
 /* ------------------------------------------------------------------ message rendering */
 
-function CodeBlock({ lang, code }: { lang: string; code: string }) {
+function CopyButton({ text }: { text: string }) {
   const [copied, setCopied] = useState(false)
   return (
-    <div className="my-3 overflow-hidden rounded-md border border-line bg-bg">
-      <div className="flex h-8 items-center justify-between border-b border-line pr-1 pl-3">
-        <span className="font-mono text-xs text-fg-3">{lang || 'text'}</span>
-        <Button
-          size="sm"
-          variant="ghost"
-          icon={copied ? Check : Copy}
-          onClick={() => {
-            navigator.clipboard?.writeText(code).catch(() => {})
-            setCopied(true)
-            setTimeout(() => setCopied(false), 1200)
-          }}
-        >
-          {copied ? 'Copied' : 'Copy'}
-        </Button>
+    <button
+      type="button"
+      onClick={() => {
+        navigator.clipboard?.writeText(text).catch(() => {})
+        setCopied(true)
+        window.setTimeout(() => setCopied(false), 1200)
+      }}
+      className="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-full px-2.5 text-xs font-semibold text-fg-3 transition-colors duration-[var(--dur-fast)] hover:bg-surface-3 hover:text-fg"
+    >
+      {copied ? <Check size={13} strokeWidth={2.5} aria-hidden /> : <Copy size={13} strokeWidth={2} aria-hidden />}
+      {copied ? 'Copied' : 'Copy'}
+    </button>
+  )
+}
+
+/** Mango's reply: revealed word by word when it has just arrived, then a quiet action row. */
+function AgentReply({ m, stream, onHackathonSaved }: { m: ChatMessage; stream: boolean; onHackathonSaved: () => void }) {
+  const { text: body, draft } = splitHackathon(m.text)
+  const shown = useReveal(body, stream)
+  return (
+    <div className="group flex gap-3">
+      <span className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-full border border-line bg-surface-1">
+        <Mark size={18} />
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="text-xs font-semibold text-fg-3">
+          Mango <span className="font-normal">· {m.at}</span>
+        </p>
+        <div className="mt-1.5 max-w-[70ch] text-[15px] leading-7 text-fg">
+          <RichText text={shown.text} />
+          {!shown.done && <span className="ml-0.5 inline-block h-4 w-1.5 animate-pulse rounded-full bg-accent align-middle" aria-hidden />}
+        </div>
+        {shown.done && draft && <HackathonCard draft={draft} saved={!!m.hackathonSaved} onSaved={onHackathonSaved} />}
+        {shown.done && (
+          <div className="mt-2 -ml-2.5 flex items-center opacity-0 transition-opacity duration-[var(--dur-fast)] group-hover:opacity-100 focus-within:opacity-100">
+            <CopyButton text={body} />
+          </div>
+        )}
       </div>
-      <pre className="overflow-x-auto px-3 py-3 text-xs leading-5 text-fg">
-        <code>{code}</code>
-      </pre>
     </div>
   )
 }
 
-/** Inline `code` inside prose. */
-function inline(text: string): ReactNode[] {
-  return text.split(/(`[^`\n]+`)/g).map((part, i) =>
-    part.startsWith('`') && part.endsWith('`') ? (
-      <code key={i} className="rounded-sm bg-surface-2 px-1 py-px text-xs text-fg">
-        {part.slice(1, -1)}
-      </code>
-    ) : (
-      <Fragment key={i}>{part}</Fragment>
-    ),
-  )
-}
-
-/** Minimal markdown: fenced code blocks and inline code. Everything else stays plain text. */
-function RichText({ text }: { text: string }) {
-  const parts: ReactNode[] = []
-  const fence = /```(\w*)\n([\s\S]*?)```/g
-  let last = 0
-  let m: RegExpExecArray | null
-  while ((m = fence.exec(text))) {
-    if (m.index > last) parts.push(<p key={last} className="whitespace-pre-wrap">{inline(text.slice(last, m.index).trim())}</p>)
-    parts.push(<CodeBlock key={m.index + 'c'} lang={m[1]} code={m[2].replace(/\n$/, '')} />)
-    last = fence.lastIndex
-  }
-  if (last < text.length) parts.push(<p key={last} className="whitespace-pre-wrap">{inline(text.slice(last).trim())}</p>)
-  return <>{parts}</>
-}
-
-function Message({ m, agentName }: { m: ChatMessage; agentName: string }) {
+function Message({ m, stream, onHackathonSaved }: { m: ChatMessage; stream: boolean; onHackathonSaved: () => void }) {
   if (m.role === 'user')
     return (
       <div className="flex justify-end">
-        <div className="max-w-[78%] rounded-md bg-surface-3 px-3.5 py-2.5 text-sm whitespace-pre-wrap">{m.text}</div>
+        <div className="max-w-[80%] rounded-[20px] rounded-br-md bg-surface-3 px-4 py-2.5 text-[15px] leading-6 whitespace-pre-wrap">{m.text}</div>
       </div>
     )
-  if (m.role === 'tool')
-    return (
-      <p className="flex items-start gap-2 pl-0.5 font-mono text-xs text-fg-3">
-        <Wrench size={12} strokeWidth={1.75} className="mt-0.5 shrink-0" aria-hidden />
-        <span>{m.text}</span>
-      </p>
-    )
+  if (m.role === 'tool') return null // internal agent detail; not shown
   if (m.role === 'error' || m.role === 'notice')
     return (
-      <div className="flex items-start gap-2 text-sm">
-        <AlertTriangle
-          size={14}
-          strokeWidth={1.75}
-          className={cn('mt-0.5 shrink-0', m.role === 'error' ? 'text-err' : 'text-warn')}
-          aria-hidden
-        />
+      <div className={cn('flex items-start gap-2.5 rounded-md px-4 py-3 text-sm', m.role === 'error' ? 'bg-err-dim' : 'bg-surface-3')}>
+        <AlertTriangle size={16} strokeWidth={2} className={cn('mt-0.5 shrink-0', m.role === 'error' ? 'text-err' : 'text-warn')} aria-hidden />
         <p className={cn('whitespace-pre-wrap', m.role === 'error' ? 'text-err' : 'text-fg-2')}>{m.text}</p>
       </div>
     )
+  return <AgentReply m={m} stream={stream} onHackathonSaved={onHackathonSaved} />
+}
+
+/** Earlier chats in this project: open one to carry on, or delete it. */
+function HistoryMenu({
+  chats,
+  currentId,
+  disabled,
+  onOpen,
+  onDelete,
+}: {
+  chats: SavedChat[]
+  currentId: string
+  disabled: boolean
+  onOpen: (c: SavedChat) => void
+  onDelete: (id: string) => void
+}) {
+  const [open, setOpen] = useState(false)
+  const root = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!open) return
+    const close = (e: MouseEvent | KeyboardEvent) => {
+      if (e instanceof KeyboardEvent ? e.key === 'Escape' : !root.current?.contains(e.target as Node)) setOpen(false)
+    }
+    document.addEventListener('mousedown', close)
+    document.addEventListener('keydown', close)
+    return () => {
+      document.removeEventListener('mousedown', close)
+      document.removeEventListener('keydown', close)
+    }
+  }, [open])
+
   return (
-    <div>
-      <p className="mb-1 text-xs text-fg-3">
-        <span className="font-medium text-fg-2">{agentName}</span> · {m.at}
-      </p>
-      <div className="max-w-[72ch] text-sm leading-6 text-fg">
-        <RichText text={m.text} />
-      </div>
+    <div ref={root} className="relative">
+      <Button size="sm" variant="ghost" icon={History} onClick={() => setOpen((o) => !o)} aria-expanded={open}>
+        Chats
+      </Button>
+      {open && (
+        <div className="absolute top-full right-0 z-20 mt-2 w-80 overflow-hidden rounded-lg border border-line bg-surface-1 shadow-pop">
+          <p className="border-b border-line px-4 py-2.5 text-xs font-semibold text-fg-3">Chats in this project</p>
+          {chats.length === 0 ? (
+            <p className="px-4 py-6 text-center text-sm text-fg-3">No earlier chats yet.</p>
+          ) : (
+            <ul className="max-h-[50vh] overflow-y-auto py-1.5">
+              {chats.map((c) => (
+                <li key={c.id} className="group/row relative">
+                  <button
+                    type="button"
+                    disabled={disabled}
+                    onClick={() => {
+                      onOpen(c)
+                      setOpen(false)
+                    }}
+                    className={cn(
+                      'flex w-full cursor-pointer flex-col items-start gap-0.5 px-4 py-2 pr-10 text-left transition-colors duration-[var(--dur-fast)] hover:bg-surface-2 disabled:cursor-not-allowed',
+                      c.id === currentId && 'bg-accent-dim hover:bg-accent-dim',
+                    )}
+                  >
+                    <span className="w-full truncate text-sm font-semibold text-fg">{c.title}</span>
+                    <span className="text-xs text-fg-3">
+                      {whenLabel(c.updatedAt)} · {c.messages.filter((m) => m.role === 'user').length} messages
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={`Delete "${c.title}"`}
+                    disabled={disabled && c.id === currentId}
+                    onClick={() => onDelete(c.id)}
+                    className="absolute top-1/2 right-2 grid size-7 -translate-y-1/2 cursor-pointer place-items-center rounded-full text-fg-3 opacity-0 transition-opacity duration-[var(--dur-fast)] group-hover/row:opacity-100 hover:bg-surface-3 hover:text-fg focus-visible:opacity-100"
+                  >
+                    <X size={14} strokeWidth={2} aria-hidden />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
     </div>
   )
 }
 
-/* ------------------------------------------------------------------ page */
-
-/** A new folder or agent starts a new conversation: remount the chat. */
-export default function ChatPage() {
-  const { model, folder, projectLoading, openFolderModal } = useShell()
-  // "New chat" in the sidebar navigates here with a fresh state value.
-  const fresh = (useLocation().state as { fresh?: number } | null)?.fresh ?? 0
-  if (!folder)
-    return (
-      <Page>
-        {!projectLoading && (
-          <div className="max-w-[720px]">
-            <EmptyState
-              icon={FolderOpen}
-              title="Open a project folder to chat"
-              description="The agent runs inside the project folder, so it can read your code. Pick the folder you are building in."
-              action={
-                <Button variant="primary" size="sm" icon={FolderOpen} onClick={openFolderModal}>
-                  Open folder
-                </Button>
-              }
-            />
-          </div>
-        )}
-      </Page>
-    )
-  return <Chat key={`${agentForModel(model)}|${folder.path}|${fresh}`} />
+/** A quiet dropdown for the composer: no box until you hover it. */
+function ChipSelect<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: { value: T; label: string }[]; onChange: (v: T) => void }) {
+  return (
+    <span className="relative inline-flex">
+      <select
+        aria-label={label}
+        value={value}
+        onChange={(e) => onChange(e.target.value as T)}
+        className="h-8 cursor-pointer appearance-none rounded-full bg-transparent pr-7 pl-3 text-xs font-semibold text-fg-2 transition-colors duration-[var(--dur-fast)] outline-none hover:bg-surface-3 hover:text-fg focus-visible:bg-surface-3"
+      >
+        {options.map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))}
+      </select>
+      <ChevronDown size={13} strokeWidth={2} className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-fg-3" aria-hidden />
+    </span>
+  )
 }
 
-function Chat() {
-  const { model, setModel, folder: maybeFolder, openFolderModal, agentStatus, setAgentStatus, access, setAccess } = useShell()
-  const folder = maybeFolder! // ChatPage only renders this with a project open
+/* ------------------------------------------------------------------ chat (shown on the home page) */
+
+/** The conversation and its composer. Needs an open project; fills its container's height. */
+export function ChatPanel() {
+  const { model, setModel, folder: maybeFolder, setAgentStatus, agentStatus, access, setAccess, progress, selected } = useShell()
+  const folder = maybeFolder! // only rendered with a project open
+  // The project's own name once there is one (never the folder name, which may just be a user name).
+  const projectName = progress.blueprint?.strategy?.productName ?? selected?.candidate.title ?? null
   const agent = agentForModel(model)
   const agentName = AGENT_NAMES[agent]
+  const [chats, setChats] = useState<SavedChat[]>(() => loadChats(folder.path))
+  const [chatId, setChatId] = useState(id)
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [input, setInput] = useState('')
   const [busy, setBusy] = useState(false)
-  const [version, setVersion] = useState('')
   const [sessionId, setSessionId] = useState<string | undefined>(undefined)
-  const bottom = useRef<HTMLDivElement>(null)
+  /** Replies that arrived while you watched: these are revealed as if streaming. */
+  const [fresh, setFresh] = useState<Set<string>>(() => new Set())
+  const [atBottom, setAtBottom] = useState(true)
+  const scroller = useRef<HTMLDivElement>(null)
   const box = useRef<HTMLTextAreaElement>(null)
 
   // Real connection check against the local bridge (an external system).
@@ -155,14 +215,10 @@ function Chat() {
     async function check() {
       setAgentStatus('checking')
       try {
-        const res = await connectAgent(agent)
-        if (cancelled) return
-        setVersion(res.version)
-        setAgentStatus('connected')
+        await connectAgent(agent)
+        if (!cancelled) setAgentStatus('connected')
       } catch {
-        if (cancelled) return
-        setVersion('')
-        setAgentStatus('offline')
+        if (!cancelled) setAgentStatus('offline')
       }
     }
     check()
@@ -171,28 +227,44 @@ function Chat() {
     }
   }, [agent, setAgentStatus])
 
-  useEffect(() => {
-    bottom.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
-  }, [messages, busy])
+  /** Scrolls to the newest message. Only on send or on request: a reply never drags the page down. */
+  function scrollToEnd(smooth = true) {
+    requestAnimationFrame(() => {
+      const el = scroller.current
+      if (el) el.scrollTo({ top: el.scrollHeight, behavior: smooth ? 'smooth' : 'auto' })
+    })
+  }
+
+  function persist(msgs: ChatMessage[], sid: string | undefined) {
+    if (!msgs.some((m) => m.role === 'user')) return
+    setChats(saveChat(folder.path, { id: chatId, title: titleFor(msgs), updatedAt: Date.now(), agent, sessionId: sid, messages: msgs }))
+  }
 
   // Grow the composer with its content, up to ~8 lines.
   useEffect(() => {
     const el = box.current
     if (!el) return
     el.style.height = 'auto'
-    el.style.height = `${Math.min(el.scrollHeight, 180)}px`
+    el.style.height = `${Math.min(el.scrollHeight, 200)}px`
   }, [input])
 
-  async function send() {
-    const text = input.trim()
+  async function send(override?: string) {
+    const text = (override ?? input).trim()
     if (!text || busy) return
     setInput('')
-    setMessages((m) => [...m, { id: id(), role: 'user', text, at: time() }])
+    const asked: ChatMessage[] = [...messages, { id: id(), role: 'user', text, at: time() }]
+    setMessages(asked)
+    persist(asked, sessionId)
     setBusy(true)
+    scrollToEnd()
+    let sid = sessionId
+    let next: ChatMessage[]
     try {
       const data = await sendChat({ agent, model, message: text, folder: folder.path, access, sessionId })
-      if (data.sessionId) setSessionId(data.sessionId)
-      const next: ChatMessage[] = [{ id: id(), role: 'agent', text: data.reply, at: time() }]
+      if (data.sessionId) sid = data.sessionId
+      const reply: ChatMessage = { id: id(), role: 'agent', text: data.reply, at: time() }
+      next = [reply]
+      setFresh((f) => new Set(f).add(reply.id))
       if (data.blocked?.length)
         next.push({
           id: id(),
@@ -200,193 +272,179 @@ function Chat() {
           at: time(),
           text: `Blocked at "${ACCESS_LEVELS.find((a) => a.id === access)?.label}":\n${data.blocked.join('\n')}\nRaise the access level and ask again.`,
         })
-      setMessages((m) => [...m, ...next])
     } catch (err) {
       const msg = (err as Error).message
-      setMessages((m) => [
-        ...m,
+      next = [
         {
           id: id(),
           role: 'error',
           at: time(),
-          text: msg.startsWith('Folder not found')
-            ? `${msg}\nThe folder may have moved. Use Open folder to pick it again.`
-            : msg,
+          text: msg.startsWith('Folder not found') ? `${msg}\nThe folder may have moved. Use Open folder to pick it again.` : msg,
         },
-      ])
-    } finally {
-      setBusy(false)
+      ]
     }
+    const all = [...asked, ...next]
+    setSessionId(sid)
+    setMessages(all)
+    persist(all, sid)
+    setBusy(false)
+  }
+
+  function markHackathonSaved(messageId: string) {
+    const all = messages.map((m) => (m.id === messageId ? { ...m, hackathonSaved: true } : m))
+    setMessages(all)
+    persist(all, sessionId)
+  }
+
+  function newConversation() {
+    setChatId(id())
+    setSessionId(undefined)
+    setMessages([])
+    setFresh(new Set())
+    box.current?.focus()
+  }
+
+  function openChat(c: SavedChat) {
+    setChatId(c.id)
+    setMessages(c.messages)
+    // Only the same agent can carry on the same session.
+    setSessionId(c.agent === agent ? c.sessionId : undefined)
+    setFresh(new Set())
+    scrollToEnd(false)
+  }
+
+  function removeChat(chat: string) {
+    setChats(deleteChat(folder.path, chat))
+    if (chat === chatId) newConversation()
   }
 
   const empty = messages.length === 0
 
   return (
-    <div className="flex h-full min-h-0">
-      {/* conversation */}
-      <div className="flex min-w-0 flex-1 flex-col">
-        <div className="min-h-0 flex-1 overflow-y-auto">
-          <div className="mx-auto flex max-w-[860px] flex-col gap-6 px-8 pt-8 pb-6">
-            {empty ? (
-              <div className="pt-10">
-                <p className="text-xs text-fg-3">chat · {folder.name}</p>
-                <h1 className="mt-2 text-xl font-bold tracking-tight">Ask {agentName} about this project</h1>
-                <p className="mt-2 max-w-[56ch] text-base text-fg-2">
-                  Messages go to the agent running on this machine, inside the project folder. It can read files;
-                  raise the access level to let it edit or run commands.
-                </p>
-                <ul className="mt-6 flex flex-col border-t border-line">
-                  {[
-                    'Summarise this codebase in five bullets',
-                    'What would break if the county feed is down?',
-                    'Write a seed script with 20 fake gauge readings',
-                  ].map((s) => (
-                    <li key={s}>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setInput(s)
-                          box.current?.focus()
-                        }}
-                        className="w-full cursor-pointer border-b border-line py-2.5 text-left text-sm text-fg-2 transition-colors duration-[var(--dur-fast)] hover:text-fg"
-                      >
-                        {s}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-                <Button variant="ghost" size="sm" className="mt-4 -ml-2" onClick={() => setMessages(sampleThread)}>
-                  Load sample thread
-                </Button>
-              </div>
-            ) : (
-              messages.map((m) => <Message key={m.id} m={m} agentName={agentName} />)
-            )}
-            {busy && (
-              <p className="flex items-center gap-2 text-xs text-fg-3" role="status">
-                <StatusDot tone="warn" /> {agentName} is working…
-              </p>
-            )}
-            <div ref={bottom} />
-          </div>
-        </div>
+    <div className="relative flex h-full min-h-0 flex-col">
+      <div className="absolute top-3 right-6 z-10 flex items-center gap-1">
+        {(chats.length > 0 || !empty) && (
+          <HistoryMenu chats={chats} currentId={chatId} disabled={busy} onOpen={openChat} onDelete={removeChat} />
+        )}
+        {!empty && (
+          <Button size="sm" variant="ghost" icon={SquarePen} disabled={busy} onClick={newConversation}>
+            New chat
+          </Button>
+        )}
+      </div>
 
-        {/* composer */}
-        <div className="border-t border-line">
-          <form
-            className="mx-auto max-w-[860px] px-8 py-4"
-            onSubmit={(e) => {
-              e.preventDefault()
-              send()
-            }}
-          >
-            <div className="rounded-md border border-line-strong bg-surface-2 transition-[border-color,box-shadow] duration-[var(--dur-fast)] focus-within:border-accent focus-within:shadow-[0_0_0_3px_var(--color-accent-dim)]">
-              <textarea
-                ref={box}
-                rows={1}
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && !e.shiftKey) {
-                    e.preventDefault()
-                    send()
-                  }
-                }}
-                placeholder={`Message ${agentName}…`}
-                aria-label="Message"
-                className="block max-h-45 w-full resize-none bg-transparent px-3.5 pt-3 pb-1 text-sm outline-none placeholder:text-fg-3 focus-visible:outline-none"
-              />
-              <div className="flex items-center gap-2 px-2 pb-2">
-                <Select
-                  selectSize="sm"
-                  aria-label="Model"
-                  className="w-28"
-                  value={model}
-                  onChange={(e) => setModel(e.target.value)}
-                  options={models.map((m) => ({ value: m.id, label: m.label }))}
-                />
-                <span className="hidden items-center gap-1 text-xs text-fg-3 sm:flex">
-                  <Kbd>Enter</Kbd> send · <Kbd>Shift</Kbd>
-                  <Kbd>Enter</Kbd> new line
-                </span>
-                <Button
-                  type="submit"
-                  variant="primary"
-                  size="sm"
-                  iconOnly
-                  icon={ArrowUp}
-                  loading={busy}
-                  disabled={!input.trim()}
-                  aria-label="Send"
-                  className="ml-auto"
-                />
+      {/* conversation */}
+      <div
+        ref={scroller}
+        className="min-h-0 flex-1 overflow-y-auto"
+        onScroll={(e) => {
+          const el = e.currentTarget
+          setAtBottom(el.scrollHeight - el.scrollTop - el.clientHeight < 80)
+        }}
+      >
+        <div className={cn('mx-auto flex min-h-full max-w-[760px] flex-col px-6', empty ? 'justify-center pb-10' : 'gap-7 pt-16 pb-8')}>
+          {empty ? (
+            <div className="flex flex-col items-center text-center">
+              <MascotSvg size={64} animated />
+              <h1 className="mt-5 text-xl font-bold tracking-tight text-balance">
+                {projectName ? `What do you want to know about ${projectName}?` : 'What are we building today?'}
+              </h1>
+              <p className="mt-2 max-w-[48ch] text-[15px] text-fg-2">
+                Mango reads your project folder. Change the access below to let it edit files or run commands.
+              </p>
+              <div className="mt-8 grid w-full grid-cols-1 gap-3 sm:grid-cols-3">
+                {(progress.hackathon ? SUGGESTIONS : FIRST_STEPS).map((s) => (
+                  <button
+                    key={s}
+                    type="button"
+                    onClick={() => void send(s)}
+                    className="card card-hover cursor-pointer px-4 py-3.5 text-left text-sm font-medium text-fg-2 hover:text-fg"
+                  >
+                    {s}
+                  </button>
+                ))}
               </div>
             </div>
-          </form>
+          ) : (
+            messages.map((m) => <Message key={m.id} m={m} stream={fresh.has(m.id)} onHackathonSaved={() => markHackathonSaved(m.id)} />)
+          )}
+          {busy && (
+            <div className="flex items-center gap-3" role="status" aria-label="Mango is writing a reply">
+              <span className="mango-thinking size-10">
+                <MascotSvg size={30} animated="thinking" />
+              </span>
+              <span className="flex items-baseline text-sm text-fg-3">
+                Mango is thinking
+                <span className="thinking-dots" aria-hidden>
+                  <span />
+                  <span />
+                  <span />
+                </span>
+              </span>
+            </div>
+          )}
         </div>
       </div>
 
-      {/* context */}
-      <aside className="hidden w-72 shrink-0 flex-col gap-6 overflow-y-auto border-l border-line px-5 py-6 lg:flex" aria-label="Context">
-        <section>
-          <p className="text-xs text-fg-3">project folder</p>
-          <p className="mt-1 text-sm font-medium">{folder.name}</p>
-          <div className="text-xs text-fg-3">
-            <Truncate text={folder.path} mono />
-          </div>
-          <Button size="sm" variant="ghost" icon={FolderOpen} className="mt-2 -ml-2" onClick={openFolderModal}>
-            Change folder
-          </Button>
-        </section>
-
-        <section className="border-t border-line pt-5">
-          <p className="text-xs text-fg-3">agent</p>
-          <p className="mt-1 flex items-center gap-2 text-sm font-medium">
-            <StatusDot tone={agentStatus === 'connected' ? 'ok' : agentStatus === 'offline' ? 'err' : 'neutral'} />
-            {agentName}
-            <span className="font-normal text-fg-3">{agentStatus}</span>
-          </p>
-          {version && <p className="mt-0.5 font-mono text-xs text-fg-3">{version}</p>}
-          {agentStatus === 'offline' && (
-            <p className="mt-1 text-xs text-err">Not found. Is it installed, and is the bridge running (npm run dev)?</p>
-          )}
-        </section>
-
-        <section className="border-t border-line pt-5">
-          <label className="text-xs text-fg-3" htmlFor="access">
-            access
-          </label>
-          <Select
-            id="access"
-            className="mt-1.5"
-            selectSize="sm"
-            value={access}
-            onChange={(e) => setAccess(e.target.value as Access)}
-            options={ACCESS_LEVELS.map((a) => ({ value: a.id, label: a.label }))}
-          />
-          <p className={cn('mt-1.5 text-xs', access === 'full' ? 'text-warn' : 'text-fg-3')}>
-            {ACCESS_LEVELS.find((a) => a.id === access)?.hint}
-          </p>
-        </section>
-
-        <section className="border-t border-line pt-5">
-          <p className="text-xs text-fg-3">session</p>
-          <p className="mt-1 font-mono text-xs text-fg-2">{sessionId ? sessionId.slice(0, 8) : 'new'}</p>
-          <Button
-            size="sm"
-            variant="ghost"
-            icon={MessageSquarePlus}
-            className="mt-2 -ml-2"
-            disabled={empty || busy}
-            onClick={() => {
-              setSessionId(undefined)
-              setMessages([])
-            }}
+      {!empty && !atBottom && (
+        <div className="pointer-events-none relative z-10 -mt-12 flex justify-center pb-3">
+          <button
+            type="button"
+            aria-label="Scroll to the latest message"
+            onClick={() => scrollToEnd()}
+            className="pointer-events-auto grid size-9 cursor-pointer place-items-center rounded-full border border-line-strong bg-surface-1 text-fg-2 shadow-card transition-colors duration-[var(--dur-fast)] hover:text-fg"
           >
-            New conversation
-          </Button>
-        </section>
-      </aside>
+            <ArrowDown size={16} strokeWidth={2} aria-hidden />
+          </button>
+        </div>
+      )}
+
+      {/* composer */}
+      <div className="shrink-0 px-6 pb-6">
+        <form
+          className="mx-auto max-w-[760px]"
+          onSubmit={(e) => {
+            e.preventDefault()
+            send()
+          }}
+        >
+          {agentStatus === 'offline' && (
+            <p className="mb-2 flex items-center gap-2 px-1 text-xs text-err">
+              <AlertTriangle size={13} strokeWidth={2} aria-hidden /> {agentName} is not reachable. Check it is installed, then reload.
+            </p>
+          )}
+          <div className="rounded-[22px] border border-line-strong bg-surface-1 shadow-card transition-[border-color] duration-[var(--dur-fast)] focus-within:border-fg-3">
+            <textarea
+              ref={box}
+              rows={1}
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                  e.preventDefault()
+                  send()
+                }
+              }}
+              placeholder="Ask Mango..."
+              aria-label="Message"
+              className="no-ring block w-full resize-none bg-transparent px-5 pt-4 pb-2 text-[15px] leading-6 placeholder:text-fg-3"
+            />
+            <div className="flex items-center gap-1 px-2.5 pb-2.5">
+              <ChipSelect label="Model" value={model} options={models.map((m) => ({ value: m.id, label: m.label }))} onChange={setModel} />
+              <ChipSelect<Access> label="Access" value={access} options={ACCESS_LEVELS.map((a) => ({ value: a.id, label: a.label }))} onChange={setAccess} />
+              <button
+                type="submit"
+                aria-label="Send"
+                disabled={!input.trim() || busy}
+                className="ml-auto grid size-9 cursor-pointer place-items-center rounded-full bg-accent text-accent-fg transition-[background-color,transform,opacity] duration-[var(--dur-fast)] hover:-translate-y-px hover:bg-accent-hover disabled:cursor-not-allowed disabled:bg-surface-3 disabled:text-fg-3"
+              >
+                <ArrowUp size={18} strokeWidth={2.5} aria-hidden />
+              </button>
+            </div>
+          </div>
+          {access === 'full' && <p className="mt-2 px-1 text-xs text-warn">Full access: the agent edits files and runs commands without asking.</p>}
+        </form>
+      </div>
     </div>
   )
 }

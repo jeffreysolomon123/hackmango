@@ -46,7 +46,7 @@ Blueprint/strategy/build-plan logic, Codex adapter (interface only), auth, accou
 All state is stored inside the opened project folder so the user can close the app and come back.
 
 ```
-<project>/.hackmate/
+<project>/.hackmango/
   hackathon.json                 # parsed context (user-confirmed)
   profile.json                   # user profile + insider access
   selected-problem.json          # handoff to Blueprint
@@ -70,8 +70,8 @@ Rules:
 - `events.jsonl` is append-only; the UI can reconnect and replay from a given line number.
 - On server start, any run or stage marked `running` with no live process becomes `interrupted`. The UI offers **Resume** (skips stages/lenses/generators whose output file exists and validates) and **Restart**.
 - Stage outputs are idempotent: re-running a stage overwrites only its own files.
-- Global app settings (recent projects, default model, default agent) go in `~/.hackmate/config.json`, not the project.
-- Add `.hackmate/` to the project's `.gitignore` only if the user opts in (do not do it silently).
+- Global app settings (recent projects, default model, default agent) go in `~/.hackmango/config.json`, not the project.
+- Add `.hackmango/` to the project's `.gitignore` only if the user opts in (do not do it silently).
 
 ---
 
@@ -259,7 +259,7 @@ Pick the top 3 by rating with a **diversity constraint** (no two finalists from 
 Buttons: **more local**, **more technical**, **more social impact**, **riskier**. A twist reuses existing evidence, injects the twist as a constraint, adds all previously seen candidates to a "do not repeat" list, and runs Stages 4-8 again with the previous finalists included as incumbents. A twist run is a new `runId` linked to its parent.
 
 ### Selection and handoff
-`POST select` writes `.hackmate/selected-problem.json` (candidate + evidence + novelty + hackathon context + profile). The UI then navigates to a **Blueprint stub page** that shows the selected problem and "Blueprint is next".
+`POST select` writes `.hackmango/selected-problem.json` (candidate + evidence + novelty + hackathon context + profile). The UI then navigates to a **Blueprint stub page** that shows the selected problem and "Blueprint is next".
 
 ---
 
@@ -404,7 +404,7 @@ For `own` mode, add a `viability` verdict (`real | crowded | weak`) and `sharpen
 
 ## 13. Definition of done
 
-- With `MOCK_AGENT=1`, the user can open a project folder, choose any of the four situations, review the parsed context, run, watch live progress, see 1 recommended + 2 alternatives, twist, resume after a restart, and select a problem that writes `.hackmate/selected-problem.json`.
+- With `MOCK_AGENT=1`, the user can open a project folder, choose any of the four situations, review the parsed context, run, watch live progress, see 1 recommended + 2 alternatives, twist, resume after a restart, and select a problem that writes `.hackmango/selected-problem.json`.
 - With the real Claude Code adapter, a `quick` run on a real hackathon URL completes and produces evidence-backed finalists whose evidence links open to real pages.
 - No agent process is ever started with permission-bypass flags, and the Finder agents cannot write files or run shell commands.
 - All tests in section 11 pass; the UI follows `docs/design-concept.md` with no one-off styles.

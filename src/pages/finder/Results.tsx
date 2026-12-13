@@ -1,6 +1,6 @@
 import { useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
-import { Award, Check, ChevronDown, GitBranch, Shuffle } from 'lucide-react'
+import { Award, Check, ChevronDown, GitBranch, MessagesSquare } from 'lucide-react'
 import {
   FinalistsOutput,
   LensOutput,
@@ -11,8 +11,8 @@ import {
   type NoveltyCheck,
   type ProblemCandidate,
   type RunMeta,
-  type Twist,
 } from '../../../shared/finder/schemas'
+import type { ChatProposal } from '../../../shared/finder/chat'
 import { useShell } from '../../components/shell/shell-context'
 import { Button, Callout, StatusDot } from '../../components/ui'
 import { errorMessage } from '../../lib/api'
@@ -20,9 +20,12 @@ import { cn } from '../../lib/cn'
 import { finderApi } from '../../lib/finder-api'
 import { EvidenceDrawer, EvidenceRow } from './evidence'
 import { TWISTS } from './labels'
+import { ProblemChat } from './ProblemChat'
+import { useProblemChat } from './use-problem-chat'
+import { BRAND_RGB, NEUTRAL_GLOW_RGB } from '../../lib/brand'
 
-/** Corner-glow colour per finalist ("r g b"): green for the recommendation, then amber, then teal. */
-const FINALIST_GLOW = ['116 214 150', '226 176 92', '86 196 190']
+/** Corner-glow colour per finalist ("r g b"): the brand teal for the recommendation, plain white for the rest. */
+const FINALIST_GLOW = [BRAND_RGB, NEUTRAL_GLOW_RGB, NEUTRAL_GLOW_RGB]
 
 /* ------------------------------------------------------------------ text helpers */
 
@@ -95,37 +98,6 @@ function Block({ label, children }: { label: string; children: ReactNode }) {
   )
 }
 
-function TwistMenu({ onTwist, busy }: { onTwist: (t: Twist) => void; busy: boolean }) {
-  const [open, setOpen] = useState(false)
-  return (
-    <div className="relative">
-      <Button size="sm" variant="ghost" icon={Shuffle} iconRight={ChevronDown} loading={busy} onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-haspopup="menu">
-        Twist
-      </Button>
-      {open && (
-        <ul role="menu" className="absolute top-full right-0 z-20 mt-1 w-72 rounded-md border border-line-strong bg-surface-3 p-1 shadow-pop">
-          {TWISTS.map((t) => (
-            <li key={t.id} role="none">
-              <button
-                role="menuitem"
-                type="button"
-                onClick={() => {
-                  setOpen(false)
-                  onTwist(t.id)
-                }}
-                className="w-full cursor-pointer rounded-sm px-3 py-2 text-left transition-colors duration-[var(--dur-fast)] hover:bg-surface-2"
-              >
-                <span className="block text-sm font-medium">{t.label}</span>
-                <span className="block text-xs text-fg-3">{t.hint}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
-  )
-}
-
 /* ------------------------------------------------------------------ the card */
 
 /**
@@ -144,6 +116,7 @@ function FinalistCard({
   chosen,
   busy,
   onChoose,
+  onDiscuss,
   onOpenEvidence,
 }: {
   f: Finalist
@@ -156,6 +129,7 @@ function FinalistCard({
   chosen: boolean
   busy: boolean
   onChoose: () => void
+  onDiscuss: () => void
   onOpenEvidence: (e: EvidenceItem) => void
 }) {
   const [open, setOpen] = useState(false)
@@ -164,7 +138,7 @@ function FinalistCard({
   return (
     <article className={cn('glow-card', best ? 'p-7' : 'p-5')} style={{ '--glow': glow } as CSSProperties} aria-labelledby={`${id}-h`}>
       {best ? (
-        <p className="flex items-center gap-2 text-xs font-medium text-ok">
+        <p className="flex items-center gap-2 text-xs font-medium text-brand">
           <Award size={14} strokeWidth={1.75} aria-hidden /> Best of the three
         </p>
       ) : (
@@ -197,6 +171,9 @@ function FinalistCard({
           className={best ? 'h-10 px-5' : undefined}
         >
           {chosen ? 'Chosen · open Blueprint' : best ? 'Choose this' : 'Choose'}
+        </Button>
+        <Button variant="ghost" size={best ? 'md' : 'sm'} icon={MessagesSquare} onClick={onDiscuss}>
+          Discuss
         </Button>
       </div>
 
@@ -303,6 +280,9 @@ export function Results({ run, outputs, onRun }: { run: RunMeta; outputs: Record
   const [showAll, setShowAll] = useState(false)
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState('')
+  const chat = useProblemChat(run.id)
+  const [chatOpen, setChatOpen] = useState(false)
+  const [draft, setDraft] = useState('')
 
   const fin = FinalistsOutput.safeParse(outputs['08-finalists.json'])
   const nov = NoveltyOutput.safeParse(outputs['06-novelty.json'])
@@ -326,12 +306,13 @@ export function Results({ run, outputs, onRun }: { run: RunMeta; outputs: Record
   const ordered = [rec, ...finalists.filter((f) => f !== rec)]
   const selectedHere = selected?.runId === run.id ? selected.candidate.id : null
 
-  const choose = async (candidateId: string) => {
-    if (selectedHere === candidateId) return navigate('/blueprint')
-    setBusy(candidateId)
+  const choose = async (candidateId: string, proposalId?: string) => {
+    const id = proposalId ?? candidateId
+    if (selectedHere === id) return navigate('/blueprint')
+    setBusy(id)
     setError('')
     try {
-      await finderApi.select(run.id, candidateId)
+      await finderApi.select(run.id, candidateId, proposalId)
       await refreshSelected()
       navigate('/blueprint')
     } catch (e) {
@@ -339,17 +320,12 @@ export function Results({ run, outputs, onRun }: { run: RunMeta; outputs: Record
       setBusy(null)
     }
   }
-  const twist = async (t: Twist) => {
-    setBusy('twist')
-    setError('')
-    try {
-      const { runId } = await finderApi.twist(run.id, t)
-      onRun(runId)
-    } catch (e) {
-      setError(errorMessage(e))
-      setBusy(null)
-    }
+  const chooseProposal = (p: ChatProposal) => choose(p.baseCandidateId, p.id)
+  const discuss = (title: string) => {
+    if (!draft.trim()) setDraft(`About “${title}”: `)
+    setChatOpen(true)
   }
+  const chatCount = chat.chat?.messages.length ?? 0
   const ev = (ids: string[]) => ids.map((id) => evidence.get(id)).filter((e): e is EvidenceItem => !!e)
 
   return (
@@ -371,7 +347,9 @@ export function Results({ run, outputs, onRun }: { run: RunMeta; outputs: Record
         </p>
         <span className="flex items-center gap-2 text-xs text-fg-3">
           Not quite right?
-          <TwistMenu onTwist={twist} busy={busy === 'twist'} />
+          <Button size="sm" variant="ghost" icon={MessagesSquare} loading={chat.chat?.status === 'thinking'} onClick={() => setChatOpen(true)}>
+            Talk it through{chatCount > 0 ? ` · ${chatCount}` : ''}
+          </Button>
         </span>
       </div>
 
@@ -403,6 +381,7 @@ export function Results({ run, outputs, onRun }: { run: RunMeta; outputs: Record
             chosen={selectedHere === f.candidateId}
             busy={busy === f.candidateId}
             onChoose={() => choose(f.candidateId)}
+            onDiscuss={() => discuss(statementOf(f, candidates.get(f.candidateId)))}
             onOpenEvidence={setOpenEvidence}
           />
         ))}
@@ -427,6 +406,17 @@ export function Results({ run, outputs, onRun }: { run: RunMeta; outputs: Record
       </section>
 
       <EvidenceDrawer item={openEvidence} onClose={() => setOpenEvidence(null)} />
+      <ProblemChat
+        open={chatOpen}
+        onClose={() => setChatOpen(false)}
+        handle={chat}
+        draft={draft}
+        setDraft={setDraft}
+        titles={new Map(nov.data.candidates.map((c) => [c.id, c.title]))}
+        chosenId={selectedHere}
+        busyId={busy}
+        onChoose={chooseProposal}
+      />
     </div>
   )
 }

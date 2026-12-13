@@ -10,15 +10,21 @@ import { spawn } from 'node:child_process'
 import { readFile, rm, stat } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
+import { withGuide } from '../chat-context.js'
 
-type Agent = 'claude' | 'codex'
-const isAgent = (a: unknown): a is Agent => a === 'claude' || a === 'codex'
+type Agent = 'claude' | 'codex' | 'antigravity'
+const isAgent = (a: unknown): a is Agent => a === 'claude' || a === 'codex' || a === 'antigravity'
+/** The executable of each agent. */
+const CLI: Record<Agent, string> = { claude: 'claude', codex: 'codex', antigravity: 'agy' }
 
 // read: look only · edit: read + write files · full: also run terminal commands (npm, git, …)
 type Access = 'read' | 'edit' | 'full'
 const toAccess = (a: unknown): Access => (a === 'edit' || a === 'full' ? a : 'read')
 const CLAUDE_MODE: Record<Access, string> = { read: 'default', edit: 'acceptEdits', full: 'bypassPermissions' }
 const CODEX_SANDBOX: Record<Access, string> = { read: 'read-only', edit: 'workspace-write', full: 'danger-full-access' }
+// Antigravity has no per-call tool list: plan mode in its sandbox to look, accept-edits to
+// write files, auto to also run commands. Its skip-permissions flag is never used.
+const AGY_MODE: Record<Access, string[]> = { read: ['--mode', 'plan', '--sandbox'], edit: ['--mode', 'accept-edits'], full: ['--mode', 'auto'] }
 
 // Only these model ids are passed to the CLI (it runs through a shell on Windows).
 const CLAUDE_MODELS = ['claude-fable-5-2', 'claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5']
@@ -79,7 +85,9 @@ async function askClaude(message: string, cwd: string, access: Access, sessionId
   const args = ['-p', '--output-format', 'json', '--permission-mode', CLAUDE_MODE[access]]
   if (sessionId) args.push('--resume', sessionId)
   if (model && CLAUDE_MODELS.includes(model)) args.push('--model', model)
-  const raw = await run('claude', args, { input: message, cwd })
+  // The guide goes in front of the first message (stdin, never an argument: Windows runs
+  // this through a shell); a resumed session already has it.
+  const raw = await run('claude', args, { input: sessionId ? message : withGuide(message), cwd })
   const json = JSON.parse(raw)
   // Tools Claude tried to use but wasn't allowed to, e.g. "Bash: npm install".
   const blocked = ((json.permission_denials ?? []) as { tool_name: string; tool_input?: Record<string, unknown> }[]).map(
@@ -94,12 +102,34 @@ async function askClaude(message: string, cwd: string, access: Access, sessionId
 async function askCodex(message: string, cwd: string, access: Access) {
   const outFile = join(tmpdir(), `codex-reply-${Date.now()}.txt`)
   await run('codex', ['exec', '--skip-git-repo-check', '--sandbox', CODEX_SANDBOX[access], '--output-last-message', outFile, '-'], {
-    input: message,
+    // Codex keeps no session here, so every message carries the guide.
+    input: withGuide(message),
     cwd,
   })
   const reply = (await readFile(outFile, 'utf8')).trim()
   await rm(outFile, { force: true })
   return { reply }
+}
+
+async function askAntigravity(message: string, cwd: string, access: Access, sessionId?: string) {
+  const args = ['--input-format', 'stream-json', '--output-format', 'stream-json', '--disable-slash-commands', ...AGY_MODE[access]]
+  if (sessionId && /^[\w-]+$/.test(sessionId)) args.push('--conversation', sessionId)
+  // The prompt goes on stdin as one stream-json line; closing stdin ends the session after the turn.
+  const raw = await run('agy', args, { input: JSON.stringify({ event: 'user', message: { content: message } }) + '\n', cwd })
+  let result: Record<string, unknown> | null = null
+  let conversation: string | undefined
+  for (const line of raw.split('\n')) {
+    try {
+      const j = JSON.parse(line)
+      if (j.event === 'init' && typeof j.conversation_id === 'string') conversation = j.conversation_id
+      if (j.event === 'result') result = j.result ?? null
+    } catch {
+      /* not a JSON line */
+    }
+  }
+  if (!result) throw new Error('Antigravity ended without an answer.')
+  if (result.status !== 'SUCCESS') throw new Error(String(result.error ?? `Antigravity ended with status ${String(result.status)}.`))
+  return { reply: String(result.response ?? ''), sessionId: (result.conversation_id as string) || conversation }
 }
 
 export function chatRoutes() {
@@ -109,7 +139,7 @@ export function chatRoutes() {
     const { agent } = req.body ?? {}
     if (!isAgent(agent)) return res.status(400).json({ error: 'Unknown agent' })
     try {
-      const version = await run(agent, ['--version'])
+      const version = await run(CLI[agent], ['--version'])
       res.json({ ok: true, version })
     } catch {
       res.status(500).json({ error: `Could not find the "${agent}" CLI. Is it installed and on your PATH?` })
@@ -143,7 +173,9 @@ export function chatRoutes() {
       res.json(
         agent === 'claude'
           ? await askClaude(message, folder, access, sessionId, model)
-          : await askCodex(message, folder, access),
+          : agent === 'antigravity'
+            ? await askAntigravity(message, folder, access, sessionId)
+            : await askCodex(message, folder, access),
       )
     } catch (e) {
       res.status(500).json({ error: (e as Error).message })

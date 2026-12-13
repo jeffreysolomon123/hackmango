@@ -4,13 +4,22 @@
 import { useEffect, useRef, useState } from 'react'
 import { AlertTriangle, Check, DraftingCompass, LoaderCircle, RotateCcw, Square } from 'lucide-react'
 import { BLUEPRINT_STEPS, type BlueprintState, type BlueprintStepState } from '../../../shared/blueprint/schemas'
-import { Button, Callout, SectionTitle } from '../../components/ui'
+import { blueprintCalls } from '../../../shared/tokens'
+import { Button, Callout, SectionTitle, TokenEstimate } from '../../components/ui'
 import { cn } from '../../lib/cn'
 import { formatDuration, useTicker } from '../../lib/finder-api'
 
 /* ---------------------------------------------------------------- start panel */
 
-export function StartPanel({ onStart, stale, hours }: { onStart: () => Promise<void>; stale: boolean; hours: number }) {
+/** What the draft produces, as hairline rows. */
+const OUTPUTS = [
+  { title: 'Build plan', detail: 'Stack, architecture, milestones, tasks' },
+  { title: 'Strategy', detail: 'Angle, scope, judging plan, risks' },
+  { title: 'BLUEPRINT.md', detail: 'The same plan, for your coding agent', mono: true },
+]
+
+/** The call to action before a draft: a short headline, what it produces, and one full-width button. */
+export function StartPanel({ onStart, hours }: { onStart: () => Promise<void>; hours: number }) {
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
   const go = async () => {
@@ -25,30 +34,29 @@ export function StartPanel({ onStart, stale, hours }: { onStart: () => Promise<v
   }
 
   return (
-    <div className="rounded-md border border-line-strong bg-surface-1 p-5">
-      <p className="label">next step</p>
-      <h3 className="mt-2 text-base font-medium">{stale ? 'Draft a blueprint for this problem' : 'Turn this problem into a plan'}</h3>
-      <p className="mt-1 text-sm text-fg-2">
-        {stale
-          ? 'Your saved blueprint was for the problem you chose before. Draft a new one for this problem.'
-          : `Your agent decides how you win with it, then breaks ${hours} hours of building into milestones and tasks a coding agent can follow.`}
-      </p>
-      <ol className="mt-5 flex flex-col border-t border-line">
-        {BLUEPRINT_STEPS.map((s, i) => (
-          <li key={s.id} className="grid grid-cols-[24px_minmax(0,1fr)] gap-x-2 border-b border-line py-2.5">
-            <span className="text-xs leading-5 text-fg-3">{String(i + 1).padStart(2, '0')}</span>
-            <span className="min-w-0">
-              <span className="block text-sm font-medium">{s.label}</span>
-              <span className="block text-xs text-fg-3">{s.detail}</span>
-            </span>
-          </li>
-        ))}
-      </ol>
-      <p className="mt-4 text-xs text-fg-3">2 agent calls on your strongest model · usually 3 to 8 minutes · uses your agent quota</p>
-      <Button variant="primary" icon={DraftingCompass} className="mt-4 w-full justify-center" loading={busy} onClick={go}>
+    <div className="rounded-lg border border-line bg-surface-1 p-1.5 shadow-hi">
+      <div className="px-3.5 pt-3.5">
+        <p className="label">next step</p>
+        <h3 className="mt-1.5 text-lg font-bold tracking-tight text-balance">Turn this problem into a build plan.</h3>
+        <p className="mt-1.5 text-sm text-fg-2">Your agent works out how you win, then splits your {hours} hours into milestones and tasks.</p>
+        <ul className="mt-4 border-t border-line">
+          {OUTPUTS.map((o) => (
+            <li key={o.title} className="flex items-baseline justify-between gap-3 border-b border-line py-2">
+              <span className={cn('shrink-0 text-sm font-medium', o.mono && 'font-mono text-xs')}>{o.title}</span>
+              <span className="truncate text-right text-xs text-fg-3">{o.detail}</span>
+            </li>
+          ))}
+        </ul>
+        <p className="mt-3 mb-3 text-xs text-fg-3">
+          2 agent calls · strongest model · about 3 to 8 min · <TokenEstimate calls={blueprintCalls(2)} />
+        </p>
+      </div>
+
+      <button type="button" className="btn btn-brand h-10 w-full rounded-md" aria-busy={busy || undefined} disabled={busy} onClick={go}>
+        {busy ? <LoaderCircle size={16} strokeWidth={2} className="animate-spin" aria-hidden /> : <DraftingCompass size={16} strokeWidth={1.75} aria-hidden />}
         Draft the blueprint
-      </Button>
-      {err && <p className="mt-2 text-sm text-err">{err}</p>}
+      </button>
+      {err && <p className="px-2 pt-2 pb-1 text-sm text-err">{err}</p>}
     </div>
   )
 }
@@ -58,7 +66,7 @@ export function StartPanel({ onStart, stale, hours }: { onStart: () => Promise<v
 function StepIcon({ status }: { status: BlueprintStepState['status'] }) {
   if (status === 'done')
     return (
-      <span className="grid size-4 place-items-center rounded-full bg-fg-2 text-bg" aria-hidden>
+      <span className="grid size-4 place-items-center rounded-full bg-ok text-bg" aria-hidden>
         <Check size={10} strokeWidth={3.5} />
       </span>
     )
@@ -170,7 +178,8 @@ export function StoppedNotice({ state, onContinue, onRestart }: { state: Bluepri
       icon={AlertTriangle}
       title={failed ? 'The blueprint could not be finished' : state.status === 'cancelled' ? 'Drafting stopped' : 'Drafting paused'}
       action={
-        <div className="flex gap-2">
+        <div className="flex items-center gap-2">
+          <TokenEstimate calls={blueprintCalls(strategyKept ? 1 : 2)} className="mr-1" />
           <Button size="sm" variant="primary" loading={busy === 'continue'} disabled={!!busy} onClick={run('continue', onContinue)}>
             {strategyKept ? 'Continue with the plan' : 'Try again'}
           </Button>

@@ -195,4 +195,34 @@ const finalize: MockResponder = ({ prompt }) => {
   }
 }
 
-export const mockResponders: Record<string, MockResponder> = { searchspace, generate, dedupe, novelty, judge, finalize }
+/** Problem chat: answers about the top candidate; asks to change something get one reworked proposal. */
+const chat: MockResponder = ({ prompt }) => {
+  const cands = block<{ id: string; title: string; statement: string; who: string; currentWorkaround: string; angleNote: string }[]>(prompt, 'candidates') ?? []
+  const fins = block<{ candidateId: string }[]>(prompt, 'finalists') ?? []
+  const msg = text(prompt, 'latest_message') ?? ''
+  const base = cands.find((c) => c.id === fins[0]?.candidateId) ?? cands[0]
+  if (!base) return { reply: 'I could not find any problems in this run to talk about.', proposals: [] }
+  const wantsChange = /\b(change|alter|rework|narrow|tweak|make it|more|less|combine|instead|version|pivot)\b/i.test(msg)
+  const reply = wantsChange
+    ? `Here is a reworked take on "${base.title}" that leans into what you asked: "${firstWords(msg, 14)}". It keeps the same users and evidence, but narrows the build to one flow you can demo end to end.`
+    : `Good question. For "${base.title}", the strongest angle is the gap in today's workaround: ${firstWords(base.currentWorkaround, 18)}. Start from one user, one moment, and make the demo show that moment getting fixed.`
+  const proposals = wantsChange
+    ? [
+        {
+          baseCandidateId: base.id,
+          title: `${firstWords(base.title, 6)}, narrowed`,
+          oneLiner: firstWords(`${base.who} lose time because ${base.currentWorkaround}`, 15),
+          summary: `A narrower take on ${base.title.toLowerCase()} for ${firstWords(base.who, 8)}. One flow, built end to end.`,
+          statement: `${base.statement} This version focuses on a single moment: ${firstWords(msg, 20)}.`,
+          who: base.who,
+          currentWorkaround: base.currentWorkaround,
+          angleNote: `Narrowed in chat: ${firstWords(msg, 20)}.`,
+          demoGoldenPath: `Open the app as one of ${firstWords(base.who, 6)}, hit the problem moment, and watch it get resolved in under a minute.`,
+          whatChanged: `Narrows the original to one moment, following "${firstWords(msg, 10)}".`,
+        },
+      ]
+    : []
+  return { reply, proposals }
+}
+
+export const mockResponders: Record<string, MockResponder> = { searchspace, generate, dedupe, novelty, judge, finalize, chat }

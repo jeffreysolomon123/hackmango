@@ -1,8 +1,9 @@
 import { useState, type ReactNode } from 'react'
-import { Link } from 'react-router'
 import { FolderOpen, PlugZap } from 'lucide-react'
-import { AGENT_NAMES, agentForModel, useShell, type AgentId } from '../components/shell/shell-context'
+import { AGENT_IDS, AGENT_NAMES, agentForModel, DEFAULT_MODEL, useShell, type AgentId } from '../components/shell/shell-context'
 import { Button, Page, PageHeader, Select, StatusDot } from '../components/ui'
+import { Segmented } from '../components/ui/Segmented'
+import { setThemeChoice, useTheme, type ThemeChoice } from '../lib/theme'
 import { ACCESS_LEVELS, connectAgent, type Access } from '../lib/agent'
 import { cn } from '../lib/cn'
 import { models } from '../mock/workspace'
@@ -24,6 +25,7 @@ export default function Settings() {
   const { model, setModel, folder, openFolderModal, agentStatus, setAgentStatus, access, setAccess } = useShell()
   const agent = agentForModel(model)
   const [result, setResult] = useState('')
+  const theme = useTheme()
 
   async function test(id: AgentId) {
     setAgentStatus('checking')
@@ -43,9 +45,9 @@ export default function Settings() {
       <div className="max-w-[960px]">
       <PageHeader eyebrow="workspace" title="Settings" description="Applies to this project. Saved locally." />
 
-      <Row title="Agent" hint="The coding agent hackmate drives. It must be installed and logged in on this machine.">
+      <Row title="Agent" hint="The coding agent that runs every step: Details, Idea, Plan, Build, Deck and the chats. It must be installed and logged in on this machine.">
         <div className="flex flex-col gap-2" role="radiogroup" aria-label="Agent">
-          {(['claude', 'codex'] as AgentId[]).map((id) => (
+          {AGENT_IDS.map((id) => (
             <label
               key={id}
               className={cn(
@@ -57,7 +59,7 @@ export default function Settings() {
                 type="radio"
                 name="agent"
                 checked={agent === id}
-                onChange={() => setModel(id === 'codex' ? 'codex' : 'sonnet')}
+                onChange={() => setModel(DEFAULT_MODEL[id])}
                 className="accent-[var(--color-accent)]"
               />
               <span className="flex-1 text-sm font-medium">{AGENT_NAMES[id]}</span>
@@ -82,7 +84,10 @@ export default function Settings() {
         </div>
       </Row>
 
-      <Row title="Default model" hint="Also switchable from the top bar. Codex uses the Codex CLI.">
+      <Row
+        title="Default model"
+        hint="Also switchable from the top bar. Codex and Antigravity use their CLI's own default model; set per-tier models under agentModels in ~/.hackmango/config.json."
+      >
         <Select
           className="w-56"
           aria-label="Default model"
@@ -116,23 +121,17 @@ export default function Settings() {
         </div>
       </Row>
 
-      <Row title="Appearance" hint="Dark only, by design. One accent, one typeface.">
-        <dl className="grid grid-cols-[120px_minmax(0,1fr)] gap-y-2 text-sm">
-          <dt className="text-fg-3">Theme</dt>
-          <dd>Dark</dd>
-          <dt className="text-fg-3">Accent</dt>
-          <dd className="flex items-center gap-2">
-            <span className="size-3 rounded-sm bg-accent" aria-hidden />
-            <span className="font-mono text-xs">#e3e3e3</span>
-          </dd>
-          <dt className="text-fg-3">Typeface</dt>
-          <dd>Satoshi</dd>
-          <dt className="text-fg-3">Motion</dt>
-          <dd>Follows your system's reduced-motion setting</dd>
-        </dl>
-        <Link to="/styleguide" className="mt-4 inline-block text-sm text-fg-2 underline decoration-line-strong underline-offset-4 hover:text-fg">
-          Open the styleguide
-        </Link>
+      <Row title="Theme" hint="Saved in this browser. System follows your computer's setting.">
+        <Segmented<ThemeChoice>
+          label="Theme"
+          value={theme.choice}
+          onChange={setThemeChoice}
+          options={[
+            { value: 'light', label: 'Light' },
+            { value: 'dark', label: 'Dark' },
+            { value: 'system', label: 'System' },
+          ]}
+        />
       </Row>
       </div>
     </Page>

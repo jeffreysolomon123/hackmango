@@ -21,7 +21,7 @@ Image-generation APIs, freehand drawing, real-time collaboration, UML/ERD/sequen
 
 ## 2. Tech and rules
 
-- TypeScript. Reuse the existing app, tooling and **the agent layer built for the Finder** (`AgentAdapter`, `ClaudeCodeAdapter`, `MockAdapter`, JSON extraction + one repair retry, SSE events with replay, `.hackmate/` storage, atomic writes, concurrency limiter, `MOCK_AGENT=1`). If something is missing, build the minimal equivalent in the same style. Read `docs/finder-spec.md` if present for the established patterns.
+- TypeScript. Reuse the existing app, tooling and **the agent layer built for the Finder** (`AgentAdapter`, `ClaudeCodeAdapter`, `MockAdapter`, JSON extraction + one repair retry, SSE events with replay, `.hackmango/` storage, atomic writes, concurrency limiter, `MOCK_AGENT=1`). If something is missing, build the minimal equivalent in the same style. Read `docs/finder-spec.md` if present for the established patterns.
 - New dependencies allowed: `elkjs` (graph layout, run in a web worker), `simple-icons` (brand icons). Icons otherwise from `lucide-react`.
 - **Security (hard rules):**
   - Agent tools for this feature are read-only: `Read`, `Glob`, `Grep`. No Bash, Write, Edit, or web tools. Never use permission-bypass flags.
@@ -142,7 +142,7 @@ Stages (emit SSE events as in the Finder spec):
 ## 6. Storage
 
 ```
-<project>/.hackmate/diagrams/<diagramId>/
+<project>/.hackmango/diagrams/<diagramId>/
   meta.json                # mode, focus, audience, createdAt, active version
   versions/v001.json ...   # each a full DiagramSpec (generated, refined or user-edited)
   events.jsonl
@@ -211,7 +211,7 @@ Apply the instruction with the smallest possible change. Keep the id of every un
 ## 9. UI (follow the design docs strictly; no one-off styles)
 
 `/diagrams` page with a split layout:
-- **Left/top: generator panel.** Mode toggle, focus presets + free text, audience, detail, template, **Generate**. In `description` mode, a textarea (and a button to pull in the selected problem from `.hackmate/selected-problem.json` if it exists).
+- **Left/top: generator panel.** Mode toggle, focus presets + free text, audience, detail, template, **Generate**. In `description` mode, a textarea (and a button to pull in the selected problem from `.hackmango/selected-problem.json` if it exists).
 - **Main: the canvas.** Live preview of the diagram, centred, fit-to-width, with zoom (fit, 100%), and a progress/status strip during generation. Empty state with a tiny example and an explanation.
 - **Right: inspector/editor.** Node list (reorder with drag or up/down for pipeline), selected node fields (title, subtitle, icon picker with search, kind), evidence list with grounding marker (verified / inferred / planned) and a "copy path" action, link labels and style, callouts and chips editors, highlight selector, options (numbered, theme, direction). Inline validation messages from the same validator. Edits re-render instantly and save as a new version on a short debounce.
 - **Refine bar** under the canvas: one input + send, with version dropdown and undo/redo.

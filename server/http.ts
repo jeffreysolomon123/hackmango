@@ -32,7 +32,7 @@ export function errorMiddleware(err: unknown, _req: Request, res: Response, next
   if (err instanceof PathError) return sendError(res, 403, 'forbidden', err.message)
   if (err instanceof SyntaxError && 'body' in err) return sendError(res, 400, 'bad_request', 'Request body is not valid JSON.')
   console.error(err)
-  sendError(res, 500, 'internal', 'Something went wrong on the hackmate server.')
+  sendError(res, 500, 'internal', 'Something went wrong on the HackMango server.')
 }
 
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]'])
@@ -45,7 +45,7 @@ const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]'])
 export function localOnly(allowedOrigins: string[]) {
   return (req: Request, res: Response, next: NextFunction) => {
     const host = (req.headers.host ?? '').replace(/:\d+$/, '')
-    if (!LOCAL_HOSTS.has(host)) return sendError(res, 403, 'forbidden', 'hackmate only accepts local requests.')
+    if (!LOCAL_HOSTS.has(host)) return sendError(res, 403, 'forbidden', 'HackMango only accepts local requests.')
 
     const origin = req.headers.origin
     if (origin) {

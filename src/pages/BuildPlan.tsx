@@ -30,7 +30,6 @@ export default function BuildPlan() {
   return (
     <Page>
       <PageHeader
-        eyebrow="pipeline · 04"
         title="Build Plan"
         description="Time-boxed slices from now to code freeze. Every slice ends with something you can demo."
         meta={

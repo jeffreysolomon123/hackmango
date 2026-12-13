@@ -98,7 +98,7 @@ export type BlueprintStepState = z.infer<typeof BlueprintStepState>
 export const BlueprintActivity = z.object({ at: z.string(), step: BlueprintStepId, tool: z.string(), summary: z.string() })
 export type BlueprintActivity = z.infer<typeof BlueprintActivity>
 
-/** .hackmate/blueprint/state.json */
+/** .hackmango/blueprint/state.json */
 export const BlueprintState = z.object({
   /** Which selection this blueprint belongs to: selectedAt + candidate id. A new choice in the Finder makes it stale. */
   problemKey: z.string(),
@@ -110,6 +110,12 @@ export const BlueprintState = z.object({
   message: z.string().nullable(),
   ownerId: z.string().nullable(),
   activity: z.array(BlueprintActivity).default([]),
+  /**
+   * Bumped by every change after drafting (an edit from the chat, an undo) and by a redraft.
+   * Edits leave `finishedAt` alone, so the build keeps its progress; the deck watches this to know it is out of date.
+   */
+  revision: z.number().int().min(0).default(0),
+  editedAt: z.string().nullable().default(null),
 })
 export type BlueprintState = z.infer<typeof BlueprintState>
 

@@ -7,7 +7,7 @@ import type { ConfigStore } from '../config.ts'
 import { HttpError } from '../http.ts'
 import { listDirectories, type ProjectState } from '../project/project.ts'
 import { readJsonIfValid } from '../storage/atomic.ts'
-import { hackmateDir } from '../storage/runs.ts'
+import { hackmangoDir } from '../storage/runs.ts'
 
 export function projectRoutes(project: ProjectState, config: ConfigStore) {
   const r = Router()
@@ -26,7 +26,7 @@ export function projectRoutes(project: ProjectState, config: ConfigStore) {
   r.get('/api/project/selected', async (_req, res) => {
     const p = project.get()
     if (!p) throw new HttpError(409, 'no_project', 'Open a project folder first.')
-    res.json({ selected: await readJsonIfValid(join(hackmateDir(p.path), 'selected-problem.json'), SelectedProblem) })
+    res.json({ selected: await readJsonIfValid(join(hackmangoDir(p.path), 'selected-problem.json'), SelectedProblem) })
   })
 
   // Server-side folder browser for the picker: directories only, inside home.

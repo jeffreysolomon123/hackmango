@@ -11,6 +11,7 @@ export const models = [
   { id: 'opus', label: 'Opus' },
   { id: 'haiku', label: 'Haiku' },
   { id: 'codex', label: 'Codex' },
+  { id: 'antigravity', label: 'Antigravity' },
 ]
 
 export type RecentFolder = { name: string; path: string; branch: string; opened: string }

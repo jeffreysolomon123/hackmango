@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { AlertTriangle, FolderOpen, Plus, RefreshCw, RotateCcw, SearchX } from 'lucide-react'
 import { HackathonContext, type RunMeta } from '../../../shared/finder/schemas'
-import { useShell } from '../../components/shell/shell-context'
+import { AGENT_NAMES, agentFromServer, useShell } from '../../components/shell/shell-context'
 import { Button, Callout, EmptyState, Page, PageHeader, PageSkeleton, Select } from '../../components/ui'
 import { errorMessage } from '../../lib/api'
 import { finderApi, readActiveRun, useLiveRun, writeActiveRun } from '../../lib/finder-api'
@@ -99,8 +99,7 @@ function FinderView() {
 
   const header = (
     <PageHeader
-      eyebrow="pipeline · 02"
-      title="Finder"
+      title="Idea"
       description="One recommended problem and two alternatives, each backed by real evidence and checked for novelty."
       actions={
         folder &&
@@ -138,7 +137,7 @@ function FinderView() {
             <EmptyState
               icon={FolderOpen}
               title="Open a project folder first"
-              description="The Finder saves every run inside the project's .hackmate folder, so you can close hackmate and pick up where you left off."
+              description="The Finder saves every run inside the project's .hackmango folder, so you can close HackMango and pick up where you left off."
               action={
                 <Button variant="primary" size="sm" icon={FolderOpen} onClick={openFolderModal}>
                   Open folder
@@ -159,7 +158,7 @@ function FinderView() {
           <Callout
             tone="err"
             icon={AlertTriangle}
-            title={!agent.installed ? 'Claude Code is not installed' : 'Claude Code is not logged in'}
+            title={`${AGENT_NAMES[agentFromServer(agent.name)]} is ${!agent.installed ? 'not installed' : 'not logged in'}`}
             action={
               <Button size="sm" icon={RefreshCw} onClick={refreshAgent}>
                 Check again
@@ -228,6 +227,7 @@ function RunBody({
   onRun: (id: string) => void
   refresh: () => Promise<void>
 }) {
+  const { agent } = useShell()
   const cancel = () => onAct(() => finderApi.cancel(run.id))
 
   if (run.status === 'created')
@@ -295,7 +295,7 @@ function RunBody({
                   : run.reason === 'quota'
                     ? 'Paused: usage limit reached'
                     : run.reason === 'auth'
-                      ? 'Paused: Claude Code is logged out'
+                      ? `Paused: ${agent ? AGENT_NAMES[agentFromServer(agent.name)] : 'your agent'} is logged out`
                       : 'Run interrupted'
             }
             action={

@@ -34,7 +34,6 @@ export default function Strategist() {
   return (
     <Page>
       <PageHeader
-        eyebrow="pipeline · 03"
         title="Strategist"
         description="Turns the picked problem into an angle judges will score well, and decides what not to build."
         meta={

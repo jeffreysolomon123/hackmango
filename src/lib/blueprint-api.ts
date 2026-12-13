@@ -2,6 +2,7 @@
 // polling every second while it runs is plenty and survives reloads for free).
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import type { BlueprintChatResponse } from '../../shared/blueprint/chat'
 import type { BlueprintResponse, BlueprintState } from '../../shared/blueprint/schemas'
 import { api, errorMessage } from './api'
 
@@ -11,6 +12,17 @@ export const blueprintApi = {
   cancel: () => api<{ state: BlueprintState | null }>('POST', '/api/blueprint/cancel', {}),
   /** Shows BLUEPRINT.md in Explorer / Finder. */
   reveal: () => api<{ ok: true }>('POST', '/api/blueprint/reveal', {}),
+}
+
+/** Discuss: the saved conversation about the blueprint, and applying / undoing its edits. */
+export const blueprintChatApi = {
+  get: () => api<BlueprintChatResponse>('GET', '/api/blueprint/chat'),
+  send: (message: string) => api<BlueprintChatResponse>('POST', '/api/blueprint/chat', { message }),
+  retry: () => api<BlueprintChatResponse>('POST', '/api/blueprint/chat/retry', {}),
+  cancel: () => api<BlueprintChatResponse>('POST', '/api/blueprint/chat/cancel', {}),
+  clear: () => api<BlueprintChatResponse>('POST', '/api/blueprint/chat/clear', {}),
+  apply: (editId: string) => api<BlueprintChatResponse>('POST', '/api/blueprint/chat/apply', { editId }),
+  undo: (editId: string) => api<BlueprintChatResponse>('POST', '/api/blueprint/chat/undo', { editId }),
 }
 
 const POLL_MS = 1000

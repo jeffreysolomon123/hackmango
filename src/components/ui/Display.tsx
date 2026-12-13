@@ -196,17 +196,17 @@ export function Numeral({
 export function RailNode({ status }: { status: StageStatus }) {
   if (status === 'done')
     return (
-      <span className="grid size-3 place-items-center rounded-full bg-fg-2 text-bg" aria-hidden>
-        <Check size={8} strokeWidth={3.5} />
+      <span className="grid size-[18px] place-items-center rounded-full bg-ok text-surface-1" aria-hidden>
+        <Check size={11} strokeWidth={3.5} />
       </span>
     )
   if (status === 'current')
     return (
-      <span className="grid size-3 place-items-center rounded-full border-2 border-accent" aria-hidden>
-        <span className="size-1 rounded-full bg-accent" />
+      <span className="grid size-[18px] place-items-center rounded-full border-[2.5px] border-accent bg-surface-1" aria-hidden>
+        <span className="size-1.5 rounded-full bg-accent" />
       </span>
     )
-  return <span className="size-3 rounded-full border border-dashed border-fg-3" aria-hidden />
+  return <span className="size-[18px] rounded-full border-2 border-dashed border-line-strong" aria-hidden />
 }
 
 export function Stepper({ steps }: { steps: { label: string; status: StageStatus }[] }) {

@@ -83,7 +83,7 @@ export function FolderModal({
       open={open}
       onClose={onClose}
       title="Open project folder"
-      description="hackmate keeps its state in a .hackmate folder inside it. Folders must be inside your home folder."
+      description="HackMango keeps its state in a .hackmango folder inside it. Folders must be inside your home folder."
       footer={
         <>
           <Button variant="ghost" icon={Monitor} onClick={native} className="mr-auto">

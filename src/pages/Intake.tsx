@@ -1,10 +1,10 @@
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
-import { AlertTriangle, Check, CircleCheck, FileSearch, Link2, Pencil, Plus, Square, Trash2, X } from 'lucide-react'
+import { AlertTriangle, ArrowRight, Check, CircleCheck, FileSearch, Link2, LoaderCircle, Pencil, Plus, RotateCcw, Trash2, X } from 'lucide-react'
 import type { HackathonContext } from '../../shared/finder/schemas'
 import type { IntakeState } from '../../shared/intake/schemas'
 import { useShell } from '../components/shell/shell-context'
-import { Button, Callout, EmptyState, Input, Page, PageHeader, SectionTitle, Skeleton, Stepper, Textarea, Truncate } from '../components/ui'
+import { Button, Callout, DetailsToggle, EmptyState, Input, Skeleton, Textarea, Truncate } from '../components/ui'
 import { cn } from '../lib/cn'
 import { formatDuration, useTicker } from '../lib/finder-api'
 import { useIntake } from '../lib/intake-api'
@@ -16,59 +16,44 @@ export default function Intake() {
   const intake = useIntake(!!folder, folder?.path ?? '')
   const d = intake.data
   const running = d?.state?.status === 'running'
+  const [rereading, setRereading] = useState(false)
 
   // What to show: the latest parse if there is one, otherwise the confirmed details.
   const shown = d?.parsed ?? d?.confirmed ?? null
   const isConfirmed = !!(shown && d?.confirmed && JSON.stringify(shown) === JSON.stringify(d.confirmed))
-
-  const steps = [
-    { label: 'Paste link', status: shown || running ? 'done' : 'current' },
-    { label: 'Review details', status: isConfirmed ? 'done' : shown ? 'current' : 'locked' },
-    { label: 'Find a problem', status: isConfirmed ? 'current' : 'locked' },
-  ] as const
+  const failed = d?.state && (d.state.status === 'failed' || d.state.status === 'interrupted')
 
   return (
-    <Page>
-      <PageHeader
-        eyebrow="pipeline · 01"
-        title="Intake"
-        description="Paste the hackathon's page. Your agent reads it once, you check the details, and every later step is scored against them."
-        actions={<Stepper steps={[...steps]} />}
-      />
+    <div className="mx-auto w-full max-w-[880px] px-6 pt-10 pb-24 sm:px-10">
+      <header>
+        <p className="label">Step 1 · Details</p>
+        <h1 className="mt-2 text-xl font-bold tracking-tight">Your hackathon</h1>
+        <p className="mt-2 max-w-[60ch] text-base text-fg-2">Paste the hackathon page. HackMango reads the rules once, you check them, and every later step works from them.</p>
+      </header>
 
       {!folder ? (
-        <div className="mt-8 max-w-[720px]">
+        <div className="mt-8">
           <EmptyState
             icon={FileSearch}
             title="Open a project folder first"
-            description="hackmate saves the hackathon details inside your project folder, so it needs one open."
+            description="HackMango saves the hackathon details inside your project folder, so it needs one open."
             action={
-              <Button size="sm" variant="primary" onClick={openFolderModal}>
+              <Button variant="primary" onClick={openFolderModal}>
                 Open a folder
               </Button>
             }
           />
         </div>
       ) : intake.loading ? (
-        <div className="mt-8 flex max-w-[880px] flex-col gap-3">
-          <Skeleton className="h-10 w-full" />
-          <Skeleton className="h-4 w-80" />
+        <div className="mt-8 flex flex-col gap-3">
+          <Skeleton className="h-28 w-full" />
+          <Skeleton className="h-40 w-full" />
         </div>
       ) : (
         <>
-          <SourceForm
-            key={d?.state?.startedAt ?? d?.confirmed?.url ?? 'new'}
-            initialUrl={d?.state?.source.url ?? d?.confirmed?.url ?? ''}
-            initialText={d?.state?.source.text ?? ''}
-            running={running}
-            hasResult={!!shown}
-            onParse={intake.parse}
-          />
-          <StatusLine state={d?.state ?? null} />
-
           {intake.error && (
-            <div className="mt-6 max-w-[880px]">
-              <Callout tone="err" icon={AlertTriangle} title="Could not reach the hackmate server">
+            <div className="mt-6">
+              <Callout tone="err" icon={AlertTriangle} title="Could not reach the HackMango server">
                 {intake.error}
               </Callout>
             </div>
@@ -76,63 +61,69 @@ export default function Intake() {
 
           {running && d?.state ? (
             <Reading state={d.state} onCancel={intake.cancel} />
+          ) : shown && !rereading && !failed ? (
+            <SourceSummary state={d?.state ?? null} url={shown.url} onReread={() => setRereading(true)} />
           ) : (
-            <>
-              {d?.state?.status === 'done' && d.state.message && (
-                <div className="mt-6 max-w-[880px]">
-                  <Callout tone="warn" icon={AlertTriangle} title="The site would not let hackmate read it">
-                    {d.state.message}
-                  </Callout>
-                </div>
-              )}
-              {d?.state && (d.state.status === 'failed' || d.state.status === 'interrupted') && (
-                <div className="mt-6 max-w-[880px]">
-                  <Callout tone="err" icon={AlertTriangle} title="The page could not be read">
-                    {d.state.message}
-                  </Callout>
-                </div>
-              )}
-              {shown ? (
-                <Details
-                  key={JSON.stringify(shown)}
-                  initial={shown}
-                  confirmed={isConfirmed}
-                  onConfirm={async (c) => {
-                    await intake.confirm(c)
-                    await refreshHackathon()
-                  }}
-                />
-              ) : (
-                <div className="mt-10 max-w-[720px]">
-                  <EmptyState
-                    icon={FileSearch}
-                    title="No hackathon read yet"
-                    description="Paste the hackathon's page link above (Devpost, Devfolio, its own site) and press Parse. If the site blocks bots, paste the page text instead. Usually takes about a minute."
-                  />
-                </div>
-              )}
-            </>
+            <SourceForm
+              key={d?.state?.startedAt ?? d?.confirmed?.url ?? 'new'}
+              initialUrl={d?.state?.source.url ?? d?.confirmed?.url ?? ''}
+              initialText={d?.state?.source.text ?? ''}
+              primary={!shown}
+              onParse={async (src) => {
+                await intake.parse(src)
+                setRereading(false)
+              }}
+              onCancel={shown ? () => setRereading(false) : undefined}
+            />
+          )}
+
+          {!running && d?.state?.status === 'done' && d.state.message && (
+            <div className="mt-4">
+              <Callout tone="warn" icon={AlertTriangle} title="The site would not let HackMango read all of it">
+                {d.state.message}
+              </Callout>
+            </div>
+          )}
+          {!running && failed && (
+            <div className="mt-4">
+              <Callout tone="err" icon={AlertTriangle} title="The page could not be read">
+                {d!.state!.message}
+              </Callout>
+            </div>
+          )}
+
+          {!running && shown && (
+            <Details
+              key={JSON.stringify(shown)}
+              initial={shown}
+              confirmed={isConfirmed}
+              onConfirm={async (c) => {
+                await intake.confirm(c)
+                await refreshHackathon()
+              }}
+            />
           )}
         </>
       )}
-    </Page>
+    </div>
   )
 }
 
-/* ================================================================ source form */
+/* ================================================================ source */
 
 function SourceForm({
   initialUrl,
   initialText,
-  running,
-  hasResult,
+  primary,
   onParse,
+  onCancel,
 }: {
   initialUrl: string
   initialText: string
-  running: boolean
-  hasResult: boolean
+  /** The page's main action (nothing read yet), or a secondary "read again". */
+  primary: boolean
   onParse: (src: { url: string | null; text: string | null }) => Promise<void>
+  onCancel?: () => void
 }) {
   const [url, setUrl] = useState(initialUrl)
   const [text, setText] = useState(initialText)
@@ -158,20 +149,27 @@ function SourceForm({
   }
 
   return (
-    <form onSubmit={submit} className="mt-8 max-w-[880px]">
-      <div className="flex items-center gap-2">
+    <form onSubmit={submit} className="card mt-8 p-6">
+      <label htmlFor="intake-url" className="text-sm font-bold">
+        Hackathon page
+      </label>
+      <div className="mt-2 flex flex-col gap-2 sm:flex-row">
         <Input
+          id="intake-url"
           icon={Link2}
           value={url}
           onChange={(e) => setUrl(e.target.value)}
           placeholder="https://devpost.com/…  or the hackathon's own site"
-          aria-label="Hackathon page link"
-          className="h-10 text-base"
-          disabled={running}
+          className="h-11 text-base"
         />
-        <Button variant="primary" type="submit" loading={busy || running} disabled={running} className="h-10 px-5">
-          {running ? 'Reading' : hasResult ? 'Parse again' : 'Parse'}
+        <Button variant={primary ? 'primary' : 'secondary'} type="submit" loading={busy} className="h-11 shrink-0 px-6">
+          {primary ? 'Read the page' : 'Read again'}
         </Button>
+        {onCancel && (
+          <Button variant="ghost" className="h-11 shrink-0" onClick={onCancel}>
+            Cancel
+          </Button>
+        )}
       </div>
       {showPaste ? (
         <div className="mt-3">
@@ -181,14 +179,13 @@ function SourceForm({
             onChange={(e) => setText(e.target.value)}
             placeholder="Paste the rules, judging criteria, prizes and deadline (used instead of, or together with, the link)"
             aria-label="Pasted hackathon page text"
-            disabled={running}
           />
-          <button type="button" className="mt-1 text-xs text-fg-3 underline underline-offset-4 hover:text-fg-2" onClick={() => (setShowPaste(false), setText(''))}>
+          <button type="button" className="mt-2 text-xs font-semibold text-fg-3 hover:text-fg-2" onClick={() => (setShowPaste(false), setText(''))}>
             Remove pasted text
           </button>
         </div>
       ) : (
-        <button type="button" className="mt-2 text-xs text-fg-3 underline underline-offset-4 hover:text-fg-2" onClick={() => setShowPaste(true)}>
+        <button type="button" className="mt-3 text-xs font-semibold text-fg-3 hover:text-fg-2" onClick={() => setShowPaste(true)}>
           Site blocks bots or needs a login? Paste the page text instead
         </button>
       )}
@@ -197,15 +194,21 @@ function SourceForm({
   )
 }
 
-function StatusLine({ state }: { state: IntakeState | null }) {
-  if (!state || state.status !== 'done' || !state.finishedAt) return null
-  const pages = state.activity.filter((a) => a.tool === 'WebFetch').length
+/** Once read: where it came from, in one quiet line, with a way to read it again. */
+function SourceSummary({ state, url, onReread }: { state: IntakeState | null; url: string | null; onReread: () => void }) {
+  const from = url ? url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '') : 'pasted text'
+  const at = state?.finishedAt ? new Date(state.finishedAt).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : null
   return (
-    <p className="mt-3 text-xs text-fg-3">
-      Read at {new Date(state.finishedAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}
-      {pages > 0 && ` · ${pages} ${pages === 1 ? 'page' : 'pages'} fetched`}
-      {state.source.text && ' · from pasted text'} · edit anything that looks wrong
-    </p>
+    <div className="mt-8 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-fg-2">
+      <Link2 size={16} strokeWidth={2} className="shrink-0 text-fg-3" aria-hidden />
+      <span className="min-w-0">
+        Read from <span className="font-semibold text-fg">{from}</span>
+        {at && <span className="text-fg-3"> · {at}</span>}
+      </span>
+      <button type="button" onClick={onReread} className="inline-flex items-center gap-1.5 font-semibold text-fg-3 hover:text-fg">
+        <RotateCcw size={14} strokeWidth={2} aria-hidden /> Read again
+      </button>
+    </div>
   )
 }
 
@@ -215,49 +218,26 @@ function Reading({ state, onCancel }: { state: IntakeState; onCancel: () => Prom
   const now = useTicker(true)
   const [stopping, setStopping] = useState(false)
   return (
-    <div className="mt-10 grid max-w-[880px] grid-cols-1 gap-6">
-      <div className="flex items-end justify-between gap-4">
-        <div>
-          <p className="text-xs text-fg-3">your agent is reading the page</p>
-          <p className="mt-1 text-xl font-bold tracking-tight">{formatDuration(now - Date.parse(state.startedAt))}</p>
-        </div>
-        <Button
-          size="sm"
-          icon={Square}
-          loading={stopping}
-          onClick={async () => {
-            setStopping(true)
-            try {
-              await onCancel()
-            } finally {
-              setStopping(false)
-            }
-          }}
-        >
-          Stop
-        </Button>
+    <div className="card mt-8 flex items-center gap-4 p-6" role="status">
+      <LoaderCircle size={24} strokeWidth={2.25} className="shrink-0 animate-spin text-accent" aria-hidden />
+      <div className="min-w-0 flex-1">
+        <p className="text-base font-bold">Reading the hackathon page…</p>
+        <p className="text-sm text-fg-3">Usually about a minute · {formatDuration(now - Date.parse(state.startedAt))}</p>
       </div>
-      <section>
-        <SectionTitle meta="live">Activity</SectionTitle>
-        <ol className="border-t border-line py-2" aria-live="polite">
-          {state.activity.length === 0 && <li className="py-1 text-sm text-fg-3">Starting…</li>}
-          {state.activity.map((a, i) => (
-            <li key={i} className="grid grid-cols-[64px_minmax(0,1fr)] gap-x-3 py-0.5 text-sm">
-              <span className="font-mono text-xs leading-5 text-fg-3">{new Date(a.at).toLocaleTimeString('en-GB')}</span>
-              <span className="min-w-0 truncate text-fg-2">
-                {a.tool}
-                <span className="ml-2 font-mono text-xs text-fg-3">{a.summary}</span>
-              </span>
-            </li>
-          ))}
-        </ol>
-      </section>
-      <div className="flex flex-col gap-3" aria-hidden>
-        <Skeleton className="h-6 w-80" />
-        {Array.from({ length: 4 }, (_, i) => (
-          <Skeleton key={i} className="h-9 w-full" />
-        ))}
-      </div>
+      <Button
+        size="sm"
+        loading={stopping}
+        onClick={async () => {
+          setStopping(true)
+          try {
+            await onCancel()
+          } finally {
+            setStopping(false)
+          }
+        }}
+      >
+        Stop
+      </Button>
     </div>
   )
 }
@@ -276,6 +256,7 @@ function Details({ initial, confirmed, onConfirm }: { initial: Ctx; confirmed: b
   const weights = ctx.judgingCriteria.map((c) => c.weight)
   const known = weights.filter((w): w is number => w !== null)
   const total = known.reduce((a, b) => a + b, 0)
+  const weightsOff = known.length === weights.length && known.length > 0 && total !== 100
 
   async function confirm() {
     setSaving(true)
@@ -289,177 +270,157 @@ function Details({ initial, confirmed, onConfirm }: { initial: Ctx; confirmed: b
     }
   }
 
-  const lowConfidence = ctx.confidence < 0.6
+  const unsure = ctx.confidence < 0.6
+  const missing = ctx.missingFields
+
   return (
-    <div className="mt-8">
+    <div className="mt-6 flex flex-col gap-6">
       {/* the one decision on this page */}
       {confirmed && !dirty ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 border-y border-line py-3">
-          <span className="flex items-center gap-2 text-sm">
-            <CircleCheck size={16} strokeWidth={1.75} className="text-ok" aria-hidden />
-            Confirmed. The Finder and Blueprint use these details.
-          </span>
-          <Link to="/finder" className="btn btn-primary btn-sm">
-            Find a problem
+        <div className="card flex flex-wrap items-center gap-4 border-ok/40 bg-ok-dim p-5">
+          <CircleCheck size={24} strokeWidth={2} className="shrink-0 text-ok-ink" aria-hidden />
+          <div className="min-w-0 flex-1">
+            <p className="text-base font-bold">Details confirmed</p>
+            <p className="text-sm text-fg-2">Idea and Plan work from these. You can still edit them below.</p>
+          </div>
+          <Link to="/finder" className="btn btn-primary">
+            Find a problem <ArrowRight size={16} strokeWidth={2.25} aria-hidden />
           </Link>
         </div>
       ) : (
-        <Callout
-          tone={lowConfidence || ctx.missingFields.length ? 'warn' : 'neutral'}
-          icon={lowConfidence || ctx.missingFields.length ? AlertTriangle : Check}
-          title={dirty && confirmed ? 'You have unsaved changes' : 'Check these details, then confirm'}
-          action={
-            <Button size="sm" variant="primary" icon={Check} loading={saving} onClick={confirm}>
-              {confirmed ? 'Save changes' : 'Looks right, confirm'}
-            </Button>
-          }
-        >
-          {ctx.missingFields.length > 0 ? `Not found on the page: ${ctx.missingFields.join(', ')}. Fill in what you know. ` : ''}
-          The agent was {Math.round(ctx.confidence * 100)}% sure of what it read
-          {lowConfidence ? ', so check every field.' : '.'}
-        </Callout>
+        <div className="card flex flex-wrap items-center gap-4 p-5">
+          <div className="min-w-0 flex-1">
+            <p className="text-base font-bold">{dirty && confirmed ? 'Save your changes' : 'Check the details, then confirm'}</p>
+            <p className="text-sm text-fg-2">
+              {missing.length > 0 ? `Not found on the page: ${missing.join(', ')}. Fill in what you know.` : unsure ? 'Some of this may be wrong, so check every field.' : 'Click anything to fix it.'}
+            </p>
+          </div>
+          <Button variant="primary" icon={Check} loading={saving} onClick={confirm}>
+            {confirmed ? 'Save changes' : 'Looks right, confirm'}
+          </Button>
+        </div>
       )}
-      {err && <p className="mt-2 text-sm text-err">{err}</p>}
+      {err && <p className="text-sm text-err">{err}</p>}
 
-      <div className="mt-10 grid grid-cols-1 gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-        <div className="flex min-w-0 flex-col gap-10">
-          <section>
-            <p className="text-xs text-fg-3">theme</p>
-            <EditableText
-              value={ctx.theme ?? ''}
-              placeholder="No theme found. Add one if the hackathon has it."
-              onChange={(v) => set('theme', v.trim() || null)}
-              className="mt-1 text-lg font-bold tracking-tight"
-              multiline
-            />
-          </section>
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+        <Panel title="Event">
+          <dl className="divide-y divide-line">
+            <Row label="Name" value={ctx.name} onChange={(v) => set('name', v.trim() || ctx.name)} />
+            <Row label="Deadline" value={ctx.deadline ?? ''} display={formatDeadline(ctx.deadline)} placeholder="not found" onChange={(v) => set('deadline', v.trim() || null)} />
+            <Row label="Team size" value={ctx.teamLimits ?? ''} placeholder="not found" onChange={(v) => set('teamLimits', v.trim() || null)} />
+          </dl>
+          <p className="mt-4 text-xs font-semibold text-fg-3">Theme</p>
+          <EditableText
+            value={ctx.theme ?? ''}
+            placeholder="No theme found. Add one if the hackathon has it."
+            onChange={(v) => set('theme', v.trim() || null)}
+            className="mt-1 text-sm text-fg"
+            multiline
+          />
+        </Panel>
 
-          <Block
-            title="Judging criteria"
-            meta={
-              ctx.judgingCriteria.length === 0 ? (
-                'none found'
-              ) : known.length === 0 ? (
-                'no weights given'
-              ) : (
-                <span className={total === 100 || known.length < weights.length ? undefined : 'text-warn'}>
-                  weights total {total}%{total === 100 || known.length < weights.length ? '' : ' · should be 100'}
+        <Panel title="Prizes" meta={ctx.prizes.length ? undefined : 'none found'}>
+          <ul className="divide-y divide-line">
+            {ctx.prizes.map((p, i) => (
+              <li key={i} className="flex items-baseline justify-between gap-4 py-2.5">
+                <span className="min-w-0 text-sm">
+                  {p.name}
+                  {p.sponsor && <span className="ml-2 text-xs text-fg-3">{p.sponsor}</span>}
                 </span>
-              )
-            }
-          >
-            <table className="w-full border-collapse text-left">
-              <thead>
-                <tr className="border-b border-line text-xs text-fg-3">
-                  <th className="pb-2 font-medium">criterion</th>
-                  <th className="pb-2 font-medium">what judges look for</th>
-                  <th className="w-24 pb-2 text-right font-medium">weight</th>
-                  <th className="w-8" />
-                </tr>
-              </thead>
-              <tbody>
-                {ctx.judgingCriteria.map((c, i) => {
-                  const upd = (patch: Partial<typeof c>) => set('judgingCriteria', ctx.judgingCriteria.map((x, j) => (j === i ? { ...x, ...patch } : x)))
-                  return (
-                    <tr key={i} className="group border-b border-line align-top">
-                      <td className="py-2.5 pr-4 text-sm font-medium">
-                        <EditableText value={c.name} onChange={(v) => upd({ name: v.trim() || c.name })} />
-                      </td>
-                      <td className="py-2.5 pr-4 text-sm text-fg-2">
-                        <EditableText value={c.description ?? ''} placeholder="no description" onChange={(v) => upd({ description: v.trim() || null })} multiline />
-                      </td>
-                      <td className="py-1.5 text-right">
-                        <span className="inline-flex items-center gap-1">
-                          <input
-                            type="number"
-                            min={0}
-                            max={100}
-                            value={c.weight ?? ''}
-                            placeholder="–"
-                            onChange={(e) => upd({ weight: e.target.value === '' ? null : Math.max(0, Number(e.target.value) || 0) })}
-                            aria-label={`${c.name} weight`}
-                            className="input input-sm w-14 text-right"
-                          />
-                          <span className="text-xs text-fg-3">%</span>
-                        </span>
-                      </td>
-                      <td className="py-1.5 text-right">
-                        <RemoveButton label={`Remove ${c.name}`} onClick={() => set('judgingCriteria', ctx.judgingCriteria.filter((_, j) => j !== i))} />
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-            <AddButton onClick={() => set('judgingCriteria', [...ctx.judgingCriteria, { name: 'New criterion', weight: null, description: null }])}>Add criterion</AddButton>
-          </Block>
+                <span className="max-w-[50%] text-right text-sm font-bold">{p.value ?? ''}</span>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      </div>
 
-          <Block title="Sponsors" meta={ctx.sponsors.length ? `${ctx.sponsors.length}` : 'none found'}>
-            <ul className="border-t border-line">
+      <Panel
+        title="Judging criteria"
+        meta={
+          ctx.judgingCriteria.length === 0 ? 'none found' : weightsOff ? <span className="text-warn">weights add up to {total}%, not 100%</span> : undefined
+        }
+      >
+        <ul className="divide-y divide-line">
+          {ctx.judgingCriteria.map((c, i) => {
+            const upd = (patch: Partial<typeof c>) => set('judgingCriteria', ctx.judgingCriteria.map((x, j) => (j === i ? { ...x, ...patch } : x)))
+            return (
+              <li key={i} className="group grid grid-cols-[minmax(0,1fr)_auto_auto] items-start gap-x-3 py-3">
+                <div className="min-w-0">
+                  <EditableText value={c.name} onChange={(v) => upd({ name: v.trim() || c.name })} className="text-sm font-bold" />
+                  <EditableText value={c.description ?? ''} placeholder="Add what judges look for" onChange={(v) => upd({ description: v.trim() || null })} className="mt-0.5 text-sm text-fg-2" multiline />
+                </div>
+                <span className="inline-flex items-center gap-1">
+                  <input
+                    type="number"
+                    min={0}
+                    max={100}
+                    value={c.weight ?? ''}
+                    placeholder="–"
+                    onChange={(e) => upd({ weight: e.target.value === '' ? null : Math.max(0, Number(e.target.value) || 0) })}
+                    aria-label={`${c.name} weight`}
+                    className="input input-sm w-16 text-right"
+                  />
+                  <span className="text-xs text-fg-3">%</span>
+                </span>
+                <RemoveButton label={`Remove ${c.name}`} onClick={() => set('judgingCriteria', ctx.judgingCriteria.filter((_, j) => j !== i))} />
+              </li>
+            )
+          })}
+        </ul>
+        <AddButton onClick={() => set('judgingCriteria', [...ctx.judgingCriteria, { name: 'New criterion', weight: null, description: null }])}>Add criterion</AddButton>
+      </Panel>
+
+      <DetailsToggle storageKey="hackmango.intake.details" label="More details" hideLabel="Hide more details">
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+          <Panel title="Sponsors" meta={ctx.sponsors.length ? undefined : 'none found'}>
+            <ul className="divide-y divide-line">
               {ctx.sponsors.map((s, i) => (
-                <li key={i} className="group grid grid-cols-[160px_minmax(0,1fr)_auto] items-baseline gap-x-4 border-b border-line py-2.5">
-                  <span className="text-sm font-medium">{s.name}</span>
-                  <span className="min-w-0 text-sm text-fg-2">
-                    {s.tech.join(', ') || <span className="text-fg-3">no tech listed</span>}
-                    {s.prizeTrack && <span className="ml-2 text-xs text-fg-3">track · {s.prizeTrack}</span>}
+                <li key={i} className="group flex items-start justify-between gap-3 py-2.5">
+                  <span className="min-w-0">
+                    <span className="block text-sm font-bold">{s.name}</span>
+                    <span className="block text-sm text-fg-2">
+                      {s.tech.join(', ') || <span className="text-fg-3">no tech listed</span>}
+                      {s.prizeTrack && <span className="ml-2 text-xs text-fg-3">track · {s.prizeTrack}</span>}
+                    </span>
                   </span>
                   <RemoveButton label={`Remove ${s.name}`} onClick={() => set('sponsors', ctx.sponsors.filter((_, j) => j !== i))} />
                 </li>
               ))}
             </ul>
-          </Block>
+          </Panel>
 
-          {ctx.providedProblemStatements.length > 0 && (
-            <Block title="Problem statements given by the organisers" meta={`${ctx.providedProblemStatements.length}`}>
-              <ul className="border-t border-line">
-                {ctx.providedProblemStatements.map((p) => (
-                  <li key={p.id} className="border-b border-line py-2.5">
-                    <span className="block text-sm font-medium">{p.title}</span>
-                    <span className="mt-0.5 block text-sm text-fg-2">{p.text}</span>
-                  </li>
-                ))}
-              </ul>
-            </Block>
-          )}
-        </div>
-
-        <div className="flex min-w-0 flex-col gap-10">
-          <Block title="Event">
-            <dl className="border-t border-line">
-              <Row label="Name" value={ctx.name} onChange={(v) => set('name', v.trim() || ctx.name)} />
-              <Row label="Deadline" value={ctx.deadline ?? ''} display={formatDeadline(ctx.deadline)} placeholder="not found" onChange={(v) => set('deadline', v.trim() || null)} />
-              <Row label="Platform" value={ctx.platform ?? ''} placeholder="not found" onChange={(v) => set('platform', v.trim() || null)} />
-              <Row label="Team size" value={ctx.teamLimits ?? ''} placeholder="not found" onChange={(v) => set('teamLimits', v.trim() || null)} />
-              <Row label="Source" value={ctx.url ?? ''} placeholder="pasted text" mono readOnly />
-            </dl>
-          </Block>
-
-          <Block title="Prizes" meta={ctx.prizes.length ? `${ctx.prizes.length}` : 'none found'}>
-            <ul className="border-t border-line">
-              {ctx.prizes.map((p, i) => (
-                <li key={i} className="flex items-baseline justify-between gap-4 border-b border-line py-2.5">
-                  <span className="min-w-0">
-                    <span className="text-sm">{p.name}</span>
-                    {p.sponsor && <span className="ml-2 text-xs text-fg-3">{p.sponsor}</span>}
-                  </span>
-                  <span className="max-w-[55%] text-right text-sm font-bold">{p.value ?? ''}</span>
-                </li>
-              ))}
-            </ul>
-          </Block>
-
-          <Block title="Submission requirements" meta={ctx.submissionRequirements.length ? `${ctx.submissionRequirements.length}` : 'none found'}>
-            <ul className="border-t border-line">
+          <Panel title="Submission requirements" meta={ctx.submissionRequirements.length ? undefined : 'none found'}>
+            <ul className="divide-y divide-line">
               {ctx.submissionRequirements.map((r, i) => (
-                <li key={i} className="group flex items-baseline justify-between gap-3 border-b border-line py-2 text-sm">
+                <li key={i} className="group flex items-start justify-between gap-3 py-2 text-sm">
                   <span className="min-w-0">{r}</span>
                   <RemoveButton label="Remove requirement" onClick={() => set('submissionRequirements', ctx.submissionRequirements.filter((_, j) => j !== i))} />
                 </li>
               ))}
             </ul>
-          </Block>
+          </Panel>
+
+          {ctx.providedProblemStatements.length > 0 && (
+            <Panel title="Problem statements from the organisers" className="md:col-span-2">
+              <ul className="divide-y divide-line">
+                {ctx.providedProblemStatements.map((p) => (
+                  <li key={p.id} className="py-2.5">
+                    <span className="block text-sm font-bold">{p.title}</span>
+                    <span className="mt-0.5 block text-sm text-fg-2">{p.text}</span>
+                  </li>
+                ))}
+              </ul>
+            </Panel>
+          )}
+
+          <Panel title="Source" className="md:col-span-2">
+            <dl className="divide-y divide-line">
+              <Row label="Platform" value={ctx.platform ?? ''} placeholder="not found" onChange={(v) => set('platform', v.trim() || null)} />
+              <Row label="Page" value={ctx.url ?? ''} placeholder="pasted text" mono readOnly />
+            </dl>
+          </Panel>
         </div>
-      </div>
+      </DetailsToggle>
     </div>
   )
 }
@@ -473,10 +434,13 @@ function formatDeadline(iso: string | null) {
 
 /* ================================================================ small parts */
 
-function Block({ title, meta, children }: { title: string; meta?: ReactNode; children: ReactNode }) {
+function Panel({ title, meta, className, children }: { title: string; meta?: ReactNode; className?: string; children: ReactNode }) {
   return (
-    <section>
-      <SectionTitle meta={meta}>{title}</SectionTitle>
+    <section className={cn('card p-5', className)}>
+      <div className="mb-2 flex items-baseline justify-between gap-3">
+        <h2 className="text-base font-bold">{title}</h2>
+        {meta && <span className="text-xs font-semibold text-fg-3">{meta}</span>}
+      </div>
       {children}
     </section>
   )
@@ -498,8 +462,8 @@ function RemoveButton({ label, onClick }: { label: string; onClick: () => void }
 
 function AddButton({ onClick, children }: { onClick: () => void; children: ReactNode }) {
   return (
-    <button type="button" onClick={onClick} className="mt-2 inline-flex items-center gap-1.5 text-xs text-fg-3 hover:text-fg-2">
-      <Plus size={12} strokeWidth={2} aria-hidden />
+    <button type="button" onClick={onClick} className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-fg-3 hover:text-fg">
+      <Plus size={14} strokeWidth={2.25} aria-hidden />
       {children}
     </button>
   )
@@ -548,7 +512,7 @@ function EditableText({
     <button
       type="button"
       onClick={() => (setDraft(value), setEditing(true))}
-      className={cn('block w-full cursor-text rounded-sm text-left hover:bg-surface-2/50', !value && 'text-fg-3', className)}
+      className={cn('-mx-1.5 block w-[calc(100%+12px)] cursor-text rounded-sm px-1.5 text-left transition-colors hover:bg-surface-2', className, !value && 'text-fg-3')}
       title="Click to edit"
     >
       {value || placeholder}
@@ -577,7 +541,7 @@ function Row({
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState(value)
   return (
-    <div className="group grid grid-cols-[110px_minmax(0,1fr)_32px] items-center gap-x-4 border-b border-line py-2.5">
+    <div className="group grid grid-cols-[96px_minmax(0,1fr)_32px] items-center gap-x-3 py-2">
       <dt className="text-sm text-fg-3">{label}</dt>
       <dd className="min-w-0">
         {editing ? (

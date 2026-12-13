@@ -1,11 +1,11 @@
 // Intake: read the hackathon's page with the user's agent and extract the
 // HackathonContext (same prompt as the Finder's context stage). Runs in the
 // background; the page polls. The user then edits and confirms the result,
-// which becomes .hackmate/hackathon.json, the details every later step uses.
+// which becomes .hackmango/hackathon.json, the details every later step uses.
 //
-//   .hackmate/intake/state.json   job status, source, activity
-//   .hackmate/intake/parsed.json  the agent's last result (unconfirmed draft)
-//   .hackmate/hackathon.json      confirmed details (also written by the Finder's gate)
+//   .hackmango/intake/state.json   job status, source, activity
+//   .hackmango/intake/parsed.json  the agent's last result (unconfirmed draft)
+//   .hackmango/hackathon.json      confirmed details (also written by the Finder's gate)
 
 import { writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -18,7 +18,7 @@ import type { ConfigStore } from '../config.ts'
 import { renderPrompt } from '../finder/prompts.ts'
 import { HttpError } from '../http.ts'
 import { readJsonIfValid, writeJsonAtomic } from '../storage/atomic.ts'
-import { hackmateDir } from '../storage/runs.ts'
+import { hackmangoDir } from '../storage/runs.ts'
 import { contextSource } from '../web/context-source.ts'
 import type { PageReader } from '../web/page-text.ts'
 
@@ -26,10 +26,10 @@ const MAX_ACTIVITY = 30
 const now = () => new Date().toISOString()
 
 const files = (root: string) => ({
-  state: join(hackmateDir(root), 'intake', 'state.json'),
-  parsed: join(hackmateDir(root), 'intake', 'parsed.json'),
-  raw: join(hackmateDir(root), 'intake', 'parse.raw.txt'),
-  confirmed: join(hackmateDir(root), 'hackathon.json'),
+  state: join(hackmangoDir(root), 'intake', 'state.json'),
+  parsed: join(hackmangoDir(root), 'intake', 'parsed.json'),
+  raw: join(hackmangoDir(root), 'intake', 'parse.raw.txt'),
+  confirmed: join(hackmangoDir(root), 'hackathon.json'),
 })
 
 function friendly(e: unknown): string {

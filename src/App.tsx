@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import './App.css'
 
-type Agent = 'claude' | 'codex'
+type Agent = 'claude' | 'codex' | 'antigravity'
 type Message = { role: 'user' | 'agent' | 'error' | 'notice'; text: string }
 
-const AGENT_NAMES: Record<Agent, string> = { claude: 'Claude Code', codex: 'Codex' }
+const AGENT_NAMES: Record<Agent, string> = { claude: 'Claude Code', codex: 'Codex', antigravity: 'Antigravity' }
 
 const CLAUDE_MODELS = [
   { id: '', label: 'Default model' },

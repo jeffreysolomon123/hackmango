@@ -35,7 +35,7 @@ import { AgentCallError } from '../agents/types.ts'
 import type { AppConfig } from '../config.ts'
 import { readJsonIfValid, writeJsonAtomic } from '../storage/atomic.ts'
 import type { EventLog } from '../storage/events.ts'
-import { hackmateDir, readRun, stageFile, stagesDir, writeRun } from '../storage/runs.ts'
+import { hackmangoDir, readRun, stageFile, stagesDir, writeRun } from '../storage/runs.ts'
 import { applyVerdicts, minimalContext, normalizeEvidence, parseStatementList, sanitizeCandidates, seedScore } from './candidates.ts'
 import { clusterOf, pickDiverse } from './diversity.ts'
 import { evidenceSchema, renderPrompt } from './prompts.ts'
@@ -402,7 +402,7 @@ const contextStage: Stage = async (c) => {
   const hasSource = !!(inputs.hackathonUrl || inputs.hackathonText?.trim())
   // Details the user already confirmed (on the Intake page or an earlier run's gate) are reused
   // when this run brings no new source, or the same link: no agent call, nothing to re-approve.
-  const saved = await readJsonIfValid(join(hackmateDir(c.root), 'hackathon.json'), HackathonContext)
+  const saved = await readJsonIfValid(join(hackmangoDir(c.root), 'hackathon.json'), HackathonContext)
   const sameLink = !!(saved?.url && inputs.hackathonUrl && sameUrl(saved.url, inputs.hackathonUrl) && !inputs.hackathonText?.trim())
   let ctx: HackathonContext
   if (saved && (!hasSource || sameLink)) {

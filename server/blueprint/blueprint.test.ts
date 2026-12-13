@@ -1,6 +1,6 @@
 // Blueprint through the real HTTP API on the mock agent: Finder run -> select -> draft.
 
-import { mkdir, readFile, stat } from 'node:fs/promises'
+import { mkdir, readFile, rename, stat } from 'node:fs/promises'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { BlueprintPlan, BlueprintStrategy, type BlueprintResponse, type BlueprintStatus } from '../../shared/blueprint/schemas.ts'
@@ -10,10 +10,13 @@ import { MockAdapter, type MockOptions } from '../agents/mock.ts'
 import { mockResponders } from '../finder/mock-responders.ts'
 import { stagesDir } from '../storage/runs.ts'
 import { startServer } from '../test-utils.ts'
+import type { BlueprintChatResponse } from '../../shared/blueprint/chat.ts'
+import { deckResponders } from '../deck/mock.ts'
 import { blueprintResponders } from './mock.ts'
+import { blueprintSlot } from './service.ts'
 
 async function setup(mock: MockOptions = {}) {
-  const adapter = new MockAdapter({ delayMs: [0, 0], responders: { ...mockResponders, ...blueprintResponders }, ...mock })
+  const adapter = new MockAdapter({ delayMs: [0, 0], responders: { ...mockResponders, ...blueprintResponders, ...deckResponders }, ...mock })
   const s = await startServer({ agent: { adapter } })
   const projectPath = join(s.home, 'proj')
   await mkdir(projectPath, { recursive: true })
@@ -46,8 +49,11 @@ async function selectProblem(s: S, pick: 'recommended' | 'other' = 'recommended'
   const fin = FinalistsOutput.parse(JSON.parse(await readFile(join(stagesDir(s.root, id), '08-finalists.json'), 'utf8')))
   const f = pick === 'recommended' ? fin.finalists.find((x) => x.recommended)! : fin.finalists.find((x) => !x.recommended)!
   expect((await s.call('POST', `/api/finder/runs/${id}/select`, { candidateId: f.candidateId })).status).toBe(200)
-  return f.candidateId
+  return { runId: id, candidateId: f.candidateId }
 }
+
+const slotDir = (s: S, p: { runId: string; candidateId: string }) =>
+  join(s.root, '.hackmango', 'blueprint', 'problems', blueprintSlot({ runId: p.runId, candidate: { id: p.candidateId } }))
 
 const blueprint = async (s: S) => (await s.call('GET', '/api/blueprint')).body as BlueprintResponse
 const until = (s: S, statuses: BlueprintStatus[]) => poll(() => blueprint(s), (b) => !!b.state && statuses.includes(b.state.status))
@@ -105,14 +111,14 @@ describe('blueprint', () => {
 
   it('a failed plan step keeps the strategy; continuing only redrafts the plan', async () => {
     const s = await setup({ script: { 'blueprint:plan': ['invalid-schema', 'invalid-schema'] } })
-    await selectProblem(s)
+    const picked = await selectProblem(s)
     await s.call('POST', '/api/blueprint/start', {})
     const failed = await until(s, ['done', 'failed'])
     expect(failed.state!.status).toBe('failed')
     expect(failed.state!.steps.strategy.status).toBe('done')
     expect(failed.state!.steps.plan.status).toBe('failed')
     expect(failed.strategy).not.toBeNull()
-    await stat(join(s.root, '.hackmate', 'blueprint', 'plan.raw.txt'))
+    await stat(join(slotDir(s, picked), 'plan.raw.txt'))
 
     await s.call('POST', '/api/blueprint/start', {})
     const done = await until(s, ['done', 'failed'])
@@ -143,14 +149,123 @@ describe('blueprint', () => {
     expect(res.body.state.status).toBe('cancelled')
   })
 
-  it('choosing a different problem marks the old blueprint stale', async () => {
+  it('each problem keeps its own blueprint: switching away and back loses nothing', async () => {
+    const s = await setup()
+    const first = await selectProblem(s)
+    await s.call('POST', '/api/blueprint/start', {})
+    const a = await until(s, ['done'])
+
+    // Another problem starts empty, and drafting it does not touch the first one.
+    await selectProblem(s, 'other')
+    const empty = await blueprint(s)
+    expect(empty.state).toBeNull()
+    expect(empty.plan).toBeNull()
+    await s.call('POST', '/api/blueprint/start', {})
+    const b = await until(s, ['done'])
+    expect(b.briefPath).not.toBe(a.briefPath)
+
+    // Choosing the first problem again brings its blueprint back as it was, with no new agent calls.
+    const calls = s.adapter.calls.length
+    expect((await s.call('POST', `/api/finder/runs/${first.runId}/select`, { candidateId: first.candidateId })).status).toBe(200)
+    const back = await blueprint(s)
+    expect(back.stale).toBe(false)
+    expect(back.state!.status).toBe('done')
+    expect(back.plan).toEqual(a.plan)
+    expect(back.strategy).toEqual(a.strategy)
+    expect(back.briefPath).toBe(a.briefPath)
+    expect(s.adapter.calls.length).toBe(calls)
+  })
+
+  it('moves a blueprint saved in the old single-folder layout into its problem folder', async () => {
+    const s = await setup()
+    const picked = await selectProblem(s)
+    await s.call('POST', '/api/blueprint/start', {})
+    const done = await until(s, ['done'])
+    // Put it back where the old layout kept it.
+    const legacy = join(s.root, '.hackmango', 'blueprint')
+    for (const n of ['state.json', 'strategy.json', 'plan.json', 'BLUEPRINT.md']) await rename(join(slotDir(s, picked), n), join(legacy, n))
+
+    const b = await blueprint(s)
+    expect(b.state!.status).toBe('done')
+    expect(b.plan).toEqual(done.plan)
+    await stat(join(slotDir(s, picked), 'plan.json'))
+    await expect(stat(join(legacy, 'plan.json'))).rejects.toThrow()
+  })
+})
+
+describe('blueprint discuss chat', () => {
+  const chat = async (s: S) => (await s.call('GET', '/api/blueprint/chat')).body as BlueprintChatResponse
+  const answered = (s: S) => poll(() => chat(s), (c) => c.chat.status !== 'thinking')
+
+  it('is closed until the blueprint is finished', async () => {
+    const s = await setup()
+    await selectProblem(s)
+    expect((await s.call('POST', '/api/blueprint/chat', { message: 'why?' })).status).toBe(409)
+  })
+
+  it('answers questions without changing anything, and applies and undoes a requested edit', async () => {
+    const s = await setup()
+    const picked = await selectProblem(s)
+    await s.call('POST', '/api/blueprint/start', {})
+    const before = await until(s, ['done'])
+    const rev0 = before.state!.revision
+    expect(rev0).toBe(1)
+
+    // A deck drafted now is current.
+    await s.call('POST', '/api/deck/start', {})
+    await poll(() => s.call('GET', '/api/deck'), (r) => r.body.state?.status === 'done')
+    expect((await s.call('GET', '/api/deck')).body.stale).toBe(false)
+
+    // A question: an answer, no edit.
+    expect((await s.call('POST', '/api/blueprint/chat', { message: 'Why does milestone 1 use fake data?' })).status).toBe(202)
+    let c = await answered(s)
+    expect(c.chat.status).toBe('idle')
+    expect(c.chat.messages.at(-1)!.edit).toBeNull()
+
+    // A change: an edit is proposed, and nothing changes until it is applied.
+    await s.call('POST', '/api/blueprint/chat', { message: 'Add a leaderboard screen for the judges' })
+    c = await answered(s)
+    const edit = c.chat.messages.at(-1)!.edit!
+    expect(edit.plan).not.toBeNull()
+    expect(edit.baseRevision).toBe(rev0)
+    expect((await blueprint(s)).plan).toEqual(before.plan)
+
+    const applied = await s.call('POST', '/api/blueprint/chat/apply', { editId: edit.id })
+    expect(applied.status).toBe(200)
+    const after = await blueprint(s)
+    expect(after.state!.revision).toBe(rev0 + 1)
+    expect(after.state!.finishedAt).toBe(before.state!.finishedAt) // the build keeps its progress
+    expect(after.plan).toEqual(edit.plan)
+    const newTask = edit.plan!.milestones.at(-1)!.tasks.at(-1)!
+    expect(await readFile(after.briefPath!, 'utf8')).toContain(newTask.title)
+    // The deck now knows the blueprint moved on.
+    expect((await s.call('GET', '/api/deck')).body.stale).toBe(true)
+    // Applying twice is refused.
+    expect((await s.call('POST', '/api/blueprint/chat/apply', { editId: edit.id })).status).toBe(409)
+
+    // Undo restores the plan and the brief.
+    expect((await s.call('POST', '/api/blueprint/chat/undo', { editId: edit.id })).status).toBe(200)
+    const undone = await blueprint(s)
+    expect(undone.plan).toEqual(before.plan)
+    expect(await readFile(undone.briefPath!, 'utf8')).not.toContain(newTask.title)
+    expect(undone.state!.revision).toBe(rev0 + 2)
+
+    // The suggestion was drafted against an older version now, so it cannot be re-applied blindly.
+    expect((await s.call('POST', '/api/blueprint/chat/apply', { editId: edit.id })).status).toBe(409)
+
+    // The chat is saved with the blueprint.
+    await stat(join(slotDir(s, picked), 'chat.json'))
+  })
+
+  it('a redraft makes earlier suggestions out of date', async () => {
     const s = await setup()
     await selectProblem(s)
     await s.call('POST', '/api/blueprint/start', {})
     await until(s, ['done'])
-    await selectProblem(s, 'other')
-    const b = await blueprint(s)
-    expect(b.stale).toBe(true)
-    expect(b.plan).toBeNull()
+    await s.call('POST', '/api/blueprint/chat', { message: 'Remove the history view' })
+    const edit = (await answered(s)).chat.messages.at(-1)!.edit!
+    await s.call('POST', '/api/blueprint/start', { fresh: true })
+    await until(s, ['done'])
+    expect((await s.call('POST', '/api/blueprint/chat/apply', { editId: edit.id })).status).toBe(409)
   })
 })

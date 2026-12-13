@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#0c0c0a" />
+    <title>HackMango: from hackathon page to demo day</title>
+    <meta
+      name="description"
+      content="HackMango reads the hackathon rules, finds a problem worth building, plans it, builds it with your coding agent and drafts the pitch. One tool, from idea to demo."
+    />
+    <link rel="icon" type="image/png" href="assets/hackmango-icon.png" />
+    <link rel="preload" href="assets/fonts/manrope-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="styles.css" />
+    <script>
+      document.documentElement.classList.remove('no-js')
+    </script>
+  </head>
+  <body>
+    <!-- The mascot, defined once and reused (layers: body, headphones, leaf). -->
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true"><symbol id="mango" viewBox="0 0 512 512"><path class="m-body" fill-rule="evenodd" fill="var(--mascot-body)" d="M360.5 143.0C353.9 137.8 350.4 136.0 343.5 133.2C336.6 130.5 326.6 127.4 319.0 126.2C311.4 125.1 303.0 125.9 297.8 126.2C292.5 126.6 291.7 127.3 287.8 128.5C283.8 129.7 279.0 130.9 274.0 133.5C269.0 136.1 261.4 142.0 257.5 144.2C253.6 146.5 253.6 146.6 250.5 146.8C247.4 146.9 241.5 146.0 238.8 145.2C236.0 144.5 235.8 143.9 234.2 142.5C232.7 141.1 230.5 137.8 229.2 136.8C228.0 135.8 232.6 134.5 226.5 136.5C220.4 138.5 202.9 144.0 192.8 148.5C182.6 153.0 174.3 157.8 165.8 163.8C157.2 169.8 148.2 177.9 141.5 184.5C134.8 191.1 129.9 197.7 125.8 203.5C121.6 209.3 115.8 214.9 116.5 219.5C117.2 224.1 126.8 227.2 130.2 231.0C133.7 234.8 135.3 238.0 137.0 242.0C138.7 246.0 139.8 243.0 140.2 255.0C140.8 267.0 140.5 302.3 140.0 314.0C139.5 325.7 138.8 321.0 137.0 325.0C135.2 329.0 131.8 334.8 129.5 338.0C127.2 341.2 127.2 341.6 123.2 344.5C119.2 347.4 108.3 349.8 105.5 355.2C102.7 360.7 106.7 371.4 106.5 377.2C106.3 383.1 107.4 382.4 104.5 390.2C101.6 398.1 92.2 416.4 89.0 424.5C85.8 432.6 86.0 434.2 85.5 439.0C85.0 443.8 85.0 448.3 86.0 453.2C87.0 458.2 89.4 464.2 91.5 468.5C93.6 472.8 95.4 475.6 98.5 479.2C101.6 482.9 104.8 486.7 110.2 490.5C115.7 494.3 124.2 499.3 131.0 502.2C137.8 505.2 144.5 506.6 151.0 508.0C157.5 509.4 166.8 509.9 170.2 510.5C173.7 511.1 168.6 511.5 171.5 511.8C174.4 512.0 184.8 512.0 187.8 511.8C190.7 511.5 185.0 511.1 189.0 510.5C193.0 509.9 203.7 509.8 212.0 508.2C220.3 506.7 227.2 505.4 239.0 501.2C250.8 497.1 271.3 488.8 283.0 483.5C294.7 478.2 301.7 473.6 309.0 469.2C316.3 464.9 318.8 463.6 326.8 457.5C334.8 451.4 347.2 442.1 357.0 432.8C366.8 423.4 377.7 411.0 385.2 401.2C392.8 391.5 398.2 382.0 402.5 374.2C406.8 366.5 412.9 359.3 410.8 354.8C408.6 350.2 394.8 349.4 389.8 346.8C384.7 344.1 383.1 341.8 380.5 338.8C377.9 335.7 375.9 333.0 374.0 328.5C372.1 324.0 369.8 323.2 369.0 312.0C368.2 300.8 368.2 272.5 369.0 261.2C369.8 250.0 371.6 249.2 373.8 244.2C375.9 239.3 379.0 235.0 382.0 231.5C385.0 228.0 387.6 226.0 391.8 223.5C395.9 221.0 404.1 218.0 406.8 216.5C409.4 215.0 408.8 218.5 407.8 214.8C406.8 211.0 403.5 200.2 400.8 193.8C398.0 187.3 394.4 181.1 391.5 176.2C388.6 171.4 388.4 170.0 383.2 164.5C378.1 159.0 367.1 148.2 360.5 143.0Z"/><path class="m-phones" fill-rule="evenodd" fill="var(--mascot-headphones)" d="M485.8 262.5C484.8 255.6 483.1 252.3 481.0 247.8C478.9 243.2 476.0 238.8 473.0 235.0C470.0 231.2 467.2 228.3 462.8 225.2C458.3 222.2 449.9 221.8 446.2 216.5C442.6 211.2 442.6 200.0 440.8 193.5C438.9 187.0 437.4 183.2 435.0 177.5C432.6 171.8 429.3 164.8 426.5 159.5C423.7 154.2 421.8 150.8 418.0 145.5C414.2 140.2 409.1 133.2 404.0 127.5C398.9 121.8 392.4 116.0 387.2 111.5C382.1 107.0 378.3 101.2 373.0 100.5C367.7 99.8 360.1 106.0 355.2 107.5C350.4 109.0 352.2 109.6 343.8 109.8C335.2 109.9 311.2 108.5 304.2 108.5C297.3 108.5 304.8 109.4 302.2 109.8C299.7 110.1 294.2 109.4 288.8 110.8C283.3 112.1 274.9 115.6 269.5 118.0C264.1 120.4 259.5 123.1 256.2 125.2C253.0 127.4 251.2 129.8 249.8 130.8C248.3 131.7 248.1 134.8 247.8 130.8C247.4 126.7 247.3 110.7 247.5 106.5C247.7 102.3 248.4 107.7 248.8 105.5C249.1 103.3 248.6 98.5 249.8 93.5C250.9 88.5 253.6 80.8 255.8 75.8C257.9 70.7 261.7 65.5 262.8 63.0C263.8 60.5 264.2 61.3 262.2 61.0C260.3 60.7 256.7 60.8 251.2 61.2C245.8 61.8 238.2 62.2 229.5 64.0C220.8 65.8 207.4 69.5 199.0 72.2C190.6 75.0 187.9 76.0 179.2 80.5C170.6 85.0 155.2 93.8 147.0 99.2C138.8 104.7 134.8 108.6 129.8 113.0C124.7 117.4 121.6 120.1 116.5 125.8C111.4 131.4 104.4 139.4 99.0 146.8C93.6 154.1 88.5 162.2 84.2 169.8C80.0 177.2 76.9 183.7 73.8 191.8C70.6 199.8 70.0 211.7 65.5 218.0C61.0 224.3 51.0 226.7 46.8 229.8C42.5 232.8 42.4 233.5 40.0 236.2C37.6 239.0 34.6 243.1 32.5 246.5C30.4 249.9 29.0 252.7 27.5 256.8C26.0 260.8 24.4 264.5 23.8 271.0C23.1 277.5 23.1 289.0 23.5 295.8C23.9 302.5 24.5 305.8 26.2 311.2C28.0 316.7 31.0 323.4 34.2 328.5C37.5 333.6 41.4 338.0 46.0 342.0C50.6 346.0 57.0 349.8 61.8 352.2C66.5 354.7 69.8 355.7 74.8 356.5C79.7 357.3 85.2 357.9 91.2 357.2C97.3 356.6 105.8 354.5 111.0 352.5C116.2 350.5 118.8 348.2 122.5 345.0C126.2 341.8 130.5 336.8 133.0 333.2C135.5 329.7 136.6 326.7 137.8 323.8C138.9 320.8 139.6 327.5 140.0 315.5C140.4 303.5 140.4 263.8 140.0 251.8C139.6 239.8 139.1 246.7 137.8 243.5C136.4 240.3 134.8 236.3 131.8 232.8C128.8 229.2 124.0 224.8 119.8 222.0C115.5 219.2 107.4 219.9 106.2 216.0C105.1 212.1 110.4 204.0 112.8 198.8C115.1 193.5 116.8 189.9 120.2 184.2C123.7 178.6 126.9 172.2 133.2 164.8C139.6 157.2 151.9 145.3 158.5 139.2C165.1 133.2 167.5 132.0 173.0 128.5C178.5 125.0 185.7 120.9 191.5 118.0C197.3 115.1 202.0 113.1 208.0 111.0C214.0 108.9 224.2 106.2 227.8 105.5C231.3 104.8 229.1 102.4 229.2 106.5C229.4 110.6 228.6 124.3 228.8 130.0C228.9 135.7 229.4 138.1 230.0 140.8C230.6 143.4 231.0 144.1 232.5 145.8C234.0 147.4 237.0 149.7 239.0 150.8C241.0 151.8 242.4 152.2 244.2 152.0C246.1 151.8 245.3 152.9 250.2 149.8C255.2 146.6 267.8 136.8 274.0 133.2C280.2 129.7 283.5 129.5 287.5 128.2C291.5 127.0 292.5 126.4 297.8 126.0C303.0 125.6 311.4 124.8 319.0 126.0C326.6 127.2 336.6 130.2 343.5 133.0C350.4 135.8 353.8 137.5 360.5 142.8C367.2 148.0 378.7 159.5 383.5 164.5C388.3 169.5 386.3 167.6 389.2 172.5C392.2 177.4 397.9 186.6 401.0 193.8C404.1 200.9 410.3 210.0 408.0 215.5C405.7 221.0 392.5 222.9 387.2 226.8C382.0 230.6 378.9 235.3 376.5 238.5C374.1 241.7 374.0 242.8 372.8 246.0C371.5 249.2 369.8 246.2 369.2 257.8C368.7 269.3 368.0 302.9 369.2 315.5C370.5 328.1 373.7 328.8 376.5 333.5C379.3 338.2 383.2 341.5 386.0 344.0C388.8 346.5 389.6 347.1 393.0 348.8C396.4 350.4 400.6 352.9 406.5 353.8C412.4 354.6 422.0 354.7 428.2 354.0C434.5 353.3 438.8 352.0 444.2 349.5C449.8 347.0 455.9 343.8 461.2 339.2C466.6 334.7 472.5 327.5 476.2 322.0C480.0 316.5 481.8 311.8 483.5 306.2C485.2 300.8 486.1 296.3 486.5 289.0C486.9 281.7 486.7 269.4 485.8 262.5Z"/><path class="m-leaf" fill-rule="evenodd" fill="var(--mascot-leaf)" d="M441.8 3.8C441.2 2.0 439.8 1.5 438.8 1.0C437.7 0.5 439.8 -0.6 435.5 1.0C431.2 2.6 420.1 8.5 413.2 10.8C406.4 13.0 399.7 13.6 394.2 14.2C388.8 14.9 387.5 15.2 380.5 14.8C373.5 14.3 360.6 12.2 352.5 11.8C344.4 11.3 337.9 11.5 331.8 12.2C325.6 13.0 321.5 13.9 315.8 16.0C310.0 18.1 303.4 20.8 297.0 25.0C290.6 29.2 282.9 35.5 277.2 41.5C271.6 47.5 265.5 56.8 263.0 60.8C260.5 64.7 263.2 62.8 262.0 65.2C260.8 67.8 258.0 71.0 256.0 75.8C254.0 80.5 251.2 88.5 250.0 93.5C248.8 98.5 249.4 103.3 249.0 105.5C248.6 107.7 248.0 102.3 247.8 106.5C247.5 110.7 247.4 126.5 247.8 130.5C248.1 134.5 247.4 132.0 249.8 130.5C252.1 129.0 256.3 124.6 262.0 121.5C267.7 118.4 276.7 114.0 283.8 111.8C290.8 109.5 299.2 108.8 304.2 108.2C309.3 107.7 312.1 108.0 314.0 108.2C315.9 108.5 309.7 109.5 315.8 109.5C321.8 109.5 341.8 109.7 350.5 108.5C359.2 107.3 362.2 105.1 368.2 102.5C374.2 99.9 381.2 96.2 386.5 93.0C391.8 89.8 395.8 86.7 400.0 83.0C404.2 79.3 407.6 76.3 412.0 71.0C416.4 65.7 423.0 56.6 426.5 51.2C430.0 45.9 430.8 44.0 433.0 39.0C435.2 34.0 438.2 26.1 439.8 21.5C441.3 16.9 441.9 14.2 442.2 11.2C442.6 8.3 442.3 5.5 441.8 3.8Z"/></symbol></svg>
+
+    <!-- ============================================================ nav -->
+    <header class="nav" id="nav">
+      <div class="wrap nav-inner">
+        <a href="#top" class="brand" aria-label="HackMango home">
+          <svg viewBox="0 0 512 512" aria-hidden="true"><use href="#mango" /></svg>
+          HackMango
+        </a>
+        <nav class="nav-links" aria-label="Main">
+          <a href="#how">How it works</a>
+          <a href="#mango-chat">Chat</a>
+          <a href="#features">Features</a>
+          <a href="#faq">FAQ</a>
+        </nav>
+        <div class="nav-cta">
+          <a href="https://github.com/jeffreysolomon123/Nightshift" class="btn btn-github btn-sm" target="_blank" rel="noopener"><svg class="gh" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>GitHub</a>
+        </div>
+        <button class="menu-btn" type="button" aria-label="Menu" aria-expanded="false" aria-controls="nav">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+        </button>
+      </div>
+    </header>
+
+    <main id="top">
+      <!-- ============================================================ hero -->
+      <section class="hero">
+        <div class="glow-bg hero-bg" id="hero-bg" aria-hidden="true"></div>
+        <div class="wrap hero-wrap">
+          <a href="#mango-chat" class="pill reveal">
+            <b>New</b> Tell Mango your hackathon in plain words
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+          </a>
+          <h1 class="reveal">Build your hackathon project. <span class="soft">From idea to demo</span></h1>
+          <p class="hero-sub reveal">
+            HackMango understands your hackathon rules, discovers winning ideas, plans development, guides your coding agent, and prepares your final pitch deck.
+          </p>
+          <div class="hero-actions reveal">
+            <a href="#start" class="btn btn-primary">
+              Get started
+              <svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+            </a>
+            <a href="#how" class="btn btn-ghost">See how it works</a>
+          </div>
+          <p class="hero-note reveal">
+            Runs on your machine with
+            <span class="agent-inline"><img src="assets/agents/claude-code.svg" width="14" height="14" alt="" />Claude Code</span>,
+            <span class="agent-inline"><img src="assets/agents/codex.svg" width="14" height="14" alt="" />Codex</span> or
+            <span class="agent-inline"><img src="assets/agents/antigravity.svg" width="14" height="14" alt="" />Antigravity</span>
+          </p>
+
+          <div class="shot reveal">
+            <div class="frame">
+              <div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i><span>HackMango · FloodAlerts</span></div>
+              <img
+                src="assets/screens/plan.webp"
+                width="1560"
+                height="1050"
+                alt="The Plan step: the FloodAlerts blueprint with its system overview diagram and stack."
+                fetchpriority="high"
+              />
+            </div>
+            <div class="shot-fade" aria-hidden="true"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================ statement + figures -->
+      <section class="section">
+        <div class="wrap">
+          <p class="statement reveal">Win the weekend. <span>One AI teammate, from rules to pitch.</span></p>
+
+          <div class="figs">
+            <div class="reveal">
+              <svg viewBox="2 55 250 199" role="img" aria-label="A stack of rule pages, the judging criteria highlighted with their weights"><path class="line-dim fill-bg" d="M10.1 186.0 L114.0 246.0 L114.0 243.0 L10.1 183.0 Z"/><path class="line-dim fill-bg" d="M243.9 171.0 L114.0 246.0 L114.0 243.0 L243.9 168.0 Z"/><path class="line-dim fill-bg" d="M140.0 108.0 L243.9 168.0 L114.0 243.0 L10.1 183.0 Z"/><path class="line-dim fill-bg" d="M10.1 177.0 L114.0 237.0 L114.0 234.0 L10.1 174.0 Z"/><path class="line-dim fill-bg" d="M243.9 162.0 L114.0 237.0 L114.0 234.0 L243.9 159.0 Z"/><path class="line-dim fill-bg" d="M140.0 99.0 L243.9 159.0 L114.0 234.0 L10.1 174.0 Z"/><path class="line-dim fill-bg" d="M10.1 168.0 L114.0 228.0 L114.0 225.0 L10.1 165.0 Z"/><path class="line-dim fill-bg" d="M243.9 153.0 L114.0 228.0 L114.0 225.0 L243.9 150.0 Z"/><path class="line-dim fill-bg" d="M140.0 90.0 L243.9 150.0 L114.0 225.0 L10.1 165.0 Z"/><path class="line-dim fill-bg" d="M10.1 159.0 L114.0 219.0 L114.0 216.0 L10.1 156.0 Z"/><path class="line-dim fill-bg" d="M243.9 144.0 L114.0 219.0 L114.0 216.0 L243.9 141.0 Z"/><path class="line-dim fill-bg" d="M140.0 81.0 L243.9 141.0 L114.0 216.0 L10.1 156.0 Z"/><path class="line-dim fill-bg" d="M10.1 150.0 L114.0 210.0 L114.0 207.0 L10.1 147.0 Z"/><path class="line-dim fill-bg" d="M243.9 135.0 L114.0 210.0 L114.0 207.0 L243.9 132.0 Z"/><path class="line-dim fill-bg" d="M140.0 72.0 L243.9 132.0 L114.0 207.0 L10.1 147.0 Z"/><path class="line fill-bg" d="M10.1 141.0 L114.0 201.0 L114.0 198.0 L10.1 138.0 Z"/><path class="line fill-bg" d="M243.9 126.0 L114.0 201.0 L114.0 198.0 L243.9 123.0 Z"/><path class="line fill-bg" d="M140.0 63.0 L243.9 123.0 L114.0 198.0 L10.1 138.0 Z"/><path class="line" d="M138.3 78.0 L101.9 99.0"/><path class="line-dim" d="M152.1 86.0 L77.3 129.2"/><path class="line-dim" d="M162.5 92.0 L100.2 128.0"/><path class="line-mango" d="M172.9 98.0 L95.0 143.0"/><path class="line-dim" d="M183.3 104.0 L128.7 135.5"/><path class="line-mango" d="M193.7 110.0 L115.8 155.0"/><path class="line-dim" d="M204.1 116.0 L135.5 155.6"/><path class="line-mango" d="M214.5 122.0 L136.5 167.0"/><path class="line-dim" d="M224.9 128.0 L178.1 155.0"/><path class="line-mango fill-bg" d="M70.7 153.0 L77.6 157.0 L77.6 143.0 L70.7 139.0 Z"/><path class="line-mango fill-bg" d="M88.0 151.0 L77.6 157.0 L77.6 143.0 L88.0 137.0 Z"/><path class="line-mango fill-bg" d="M81.1 133.0 L88.0 137.0 L77.6 143.0 L70.7 139.0 Z"/><path class="line-mango fill-bg" d="M91.5 165.0 L98.4 169.0 L98.4 147.0 L91.5 143.0 Z"/><path class="line-mango fill-bg" d="M108.8 163.0 L98.4 169.0 L98.4 147.0 L108.8 141.0 Z"/><path class="line-mango fill-bg" d="M101.9 137.0 L108.8 141.0 L98.4 147.0 L91.5 143.0 Z"/><path class="line-mango fill-bg" d="M112.3 177.0 L119.2 181.0 L119.2 172.0 L112.3 168.0 Z"/><path class="line-mango fill-bg" d="M129.6 175.0 L119.2 181.0 L119.2 172.0 L129.6 166.0 Z"/><path class="line-mango fill-bg" d="M122.7 162.0 L129.6 166.0 L119.2 172.0 L112.3 168.0 Z"/></svg>
+              <h3>Reads the rules</h3>
+              <p>Criteria, weights, prizes and the deadline, locked in before you write a line.</p>
+            </div>
+            <div class="reveal">
+              <svg viewBox="21 56 238 180" role="img" aria-label="A field of idea columns, the winning idea standing tallest"><path class="line-dim" d="M140.0 110.0 L250.9 174.0"/><path class="line-dim" d="M140.0 110.0 L29.1 174.0"/><path class="line fill-bg" d="M115.8 134.0 L140.0 148.0 L140.0 118.0 L115.8 104.0 Z"/><path class="line fill-bg" d="M164.2 134.0 L140.0 148.0 L140.0 118.0 L164.2 104.0 Z"/><path class="line fill-bg" d="M140.0 90.0 L164.2 104.0 L140.0 118.0 L115.8 104.0 Z"/><path class="line fill-bg" d="M81.1 154.0 L105.4 168.0 L105.4 122.0 L81.1 108.0 Z"/><path class="line fill-bg" d="M129.6 154.0 L105.4 168.0 L105.4 122.0 L129.6 108.0 Z"/><path class="line fill-bg" d="M105.4 94.0 L129.6 108.0 L105.4 122.0 L81.1 108.0 Z"/><path class="line fill-bg" d="M150.4 154.0 L174.6 168.0 L174.6 116.0 L150.4 102.0 Z"/><path class="line fill-bg" d="M198.9 154.0 L174.6 168.0 L174.6 116.0 L198.9 102.0 Z"/><path class="line fill-bg" d="M174.6 88.0 L198.9 102.0 L174.6 116.0 L150.4 102.0 Z"/><path class="line fill-bg" d="M46.5 174.0 L70.7 188.0 L70.7 166.0 L46.5 152.0 Z"/><path class="line fill-bg" d="M95.0 174.0 L70.7 188.0 L70.7 166.0 L95.0 152.0 Z"/><path class="line fill-bg" d="M70.7 138.0 L95.0 152.0 L70.7 166.0 L46.5 152.0 Z"/><path class="line-mango fill-bg" d="M115.8 174.0 L140.0 188.0 L140.0 92.0 L115.8 78.0 Z"/><path class="line-mango fill-bg" d="M164.2 174.0 L140.0 188.0 L140.0 92.0 L164.2 78.0 Z"/><path class="line-mango fill-bg" d="M140.0 64.0 L164.2 78.0 L140.0 92.0 L115.8 78.0 Z"/><path class="line fill-bg" d="M185.0 174.0 L209.3 188.0 L209.3 162.0 L185.0 148.0 Z"/><path class="line fill-bg" d="M233.5 174.0 L209.3 188.0 L209.3 162.0 L233.5 148.0 Z"/><path class="line fill-bg" d="M209.3 134.0 L233.5 148.0 L209.3 162.0 L185.0 148.0 Z"/><path class="line fill-bg" d="M81.1 194.0 L105.4 208.0 L105.4 168.0 L81.1 154.0 Z"/><path class="line fill-bg" d="M129.6 194.0 L105.4 208.0 L105.4 168.0 L129.6 154.0 Z"/><path class="line fill-bg" d="M105.4 140.0 L129.6 154.0 L105.4 168.0 L81.1 154.0 Z"/><path class="line fill-bg" d="M150.4 194.0 L174.6 208.0 L174.6 150.0 L150.4 136.0 Z"/><path class="line fill-bg" d="M198.9 194.0 L174.6 208.0 L174.6 150.0 L198.9 136.0 Z"/><path class="line fill-bg" d="M174.6 122.0 L198.9 136.0 L174.6 150.0 L150.4 136.0 Z"/><path class="line fill-bg" d="M115.8 214.0 L140.0 228.0 L140.0 194.0 L115.8 180.0 Z"/><path class="line fill-bg" d="M164.2 214.0 L140.0 228.0 L140.0 194.0 L164.2 180.0 Z"/><path class="line fill-bg" d="M140.0 166.0 L164.2 180.0 L140.0 194.0 L115.8 180.0 Z"/></svg>
+              <h3>Picks the winner</h3>
+              <p>Real evidence, a novelty check and a judged ranking pick the idea to build.</p>
+            </div>
+            <div class="reveal">
+              <svg viewBox="37 50 224 198" role="img" aria-label="A terminal on its base beside a stack of finished task blocks, the next one dropping in"><path class="line fill-bg" d="M44.7 175.0 L157.3 240.0 L157.3 234.0 L44.7 169.0 Z"/><path class="line fill-bg" d="M252.6 185.0 L157.3 240.0 L157.3 234.0 L252.6 179.0 Z"/><path class="line fill-bg" d="M140.0 114.0 L252.6 179.0 L157.3 234.0 L44.7 169.0 Z"/><path class="line fill-bg" d="M176.4 177.0 L205.8 194.0 L205.8 178.0 L176.4 161.0 Z"/><path class="line fill-bg" d="M235.3 177.0 L205.8 194.0 L205.8 178.0 L235.3 161.0 Z"/><path class="line fill-bg" d="M205.8 144.0 L235.3 161.0 L205.8 178.0 L176.4 161.0 Z"/><path class="line fill-bg" d="M176.4 161.0 L205.8 178.0 L205.8 162.0 L176.4 145.0 Z"/><path class="line fill-bg" d="M235.3 161.0 L205.8 178.0 L205.8 162.0 L235.3 145.0 Z"/><path class="line fill-bg" d="M205.8 128.0 L235.3 145.0 L205.8 162.0 L176.4 145.0 Z"/><path class="line-dim" d="M205.8 109.0 L205.8 131.0"/><path class="line-mango fill-bg" d="M176.4 131.0 L205.8 148.0 L205.8 132.0 L176.4 115.0 Z"/><path class="line-mango fill-bg" d="M235.3 131.0 L205.8 148.0 L205.8 132.0 L235.3 115.0 Z"/><path class="line-mango fill-bg" d="M205.8 98.0 L235.3 115.0 L205.8 132.0 L176.4 115.0 Z"/><path class="line fill-bg" d="M91.5 150.0 L150.4 184.0 L150.4 94.0 L91.5 60.0 Z"/><path class="line fill-bg" d="M153.9 182.0 L150.4 184.0 L150.4 94.0 L153.9 92.0 Z"/><path class="line fill-bg" d="M95.0 58.0 L153.9 92.0 L150.4 94.0 L91.5 60.0 Z"/><path class="line" d="M98.4 76.0 L124.4 91.0"/><path class="line" d="M98.4 86.0 L136.5 108.0"/><path class="line" d="M98.4 96.0 L143.5 122.0"/><path class="line" d="M98.4 106.0 L119.2 118.0"/><path class="line-mango" d="M98.4 116.0 L133.1 136.0"/><path class="line" d="M98.4 126.0 L146.9 154.0"/><path class="line" d="M98.4 136.0 L115.8 146.0"/><path class="line-mango" d="M119.2 130.0 L119.2 125.0"/></svg>
+              <h3>Ships the demo</h3>
+              <p>Your coding agent works the plan task by task, tests included, in your repo.</p>
+            </div>
+            <div class="reveal">
+              <svg viewBox="28 61 232 192" role="img" aria-label="A row of standing slides, the front one with a chart and a timing bar"><path class="line fill-bg" d="M36.1 180.0 L148.7 245.0 L148.7 240.0 L36.1 175.0 Z"/><path class="line fill-bg" d="M252.6 185.0 L148.7 245.0 L148.7 240.0 L252.6 180.0 Z"/><path class="line fill-bg" d="M140.0 115.0 L252.6 180.0 L148.7 240.0 L36.1 175.0 Z"/><path class="line-dim fill-bg" d="M151.3 138.5 L234.4 186.5 L234.4 118.5 L151.3 70.5 Z"/><path class="line-dim fill-bg" d="M237.0 185.0 L234.4 186.5 L234.4 118.5 L237.0 117.0 Z"/><path class="line-dim fill-bg" d="M153.9 69.0 L237.0 117.0 L234.4 118.5 L151.3 70.5 Z"/><path class="line-dim fill-bg" d="M114.9 147.5 L198.0 195.5 L198.0 127.5 L114.9 79.5 Z"/><path class="line-dim fill-bg" d="M200.6 194.0 L198.0 195.5 L198.0 127.5 L200.6 126.0 Z"/><path class="line-dim fill-bg" d="M117.5 78.0 L200.6 126.0 L198.0 127.5 L114.9 79.5 Z"/><path class="line fill-bg" d="M78.5 156.5 L161.7 204.5 L161.7 136.5 L78.5 88.5 Z"/><path class="line fill-bg" d="M164.2 203.0 L161.7 204.5 L161.7 136.5 L164.2 135.0 Z"/><path class="line fill-bg" d="M81.1 87.0 L164.2 135.0 L161.7 136.5 L78.5 88.5 Z"/><path class="line" d="M87.2 104.5 L118.3 122.5"/><path class="line-dim" d="M87.2 111.5 L104.5 121.5"/><path class="line-mango" d="M90.6 152.5 L99.3 157.5 L99.3 147.5 L90.6 142.5 Z"/><path class="line-mango" d="M106.2 161.5 L114.9 166.5 L114.9 148.5 L106.2 143.5 Z"/><path class="line-mango" d="M121.8 170.5 L130.5 175.5 L130.5 149.5 L121.8 144.5 Z"/><path class="line-mango" d="M137.4 179.5 L146.1 184.5 L146.1 148.5 L137.4 143.5 Z"/><path class="line-dim" d="M87.2 156.5 L153.0 194.5"/><path class="line-mango" d="M87.2 156.5 L128.7 180.5"/></svg>
+              <h3>Nails the pitch</h3>
+              <p>Slides and a demo script drafted from what you built, timed to the limit.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================ how it works -->
+      <section class="section" id="how">
+        <div class="wrap">
+          <div class="section-head reveal">
+            <span class="label">How it works</span>
+            <h2>Five steps from the rules page to the demo.</h2>
+            <p>Each step has one clear action. Skip the ones you have already done, or do any of them by chatting with Mango.</p>
+            <nav class="steps-nav" aria-label="Steps">
+              <a href="#step-details"><b>01</b> Details</a>
+              <a href="#step-idea"><b>02</b> Idea</a>
+              <a href="#step-plan"><b>03</b> Plan</a>
+              <a href="#step-build"><b>04</b> Build</a>
+              <a href="#step-deck"><b>05</b> Deck</a>
+            </nav>
+          </div>
+
+          <article class="step" id="step-details">
+            <div class="step-copy reveal">
+              <div class="step-num"><b>01</b><span class="label">Details</span></div>
+              <h3>Paste the page. Get the rules.</h3>
+              <p>HackMango reads the hackathon page once: the deadline, judging criteria and their weights, prizes, sponsors and what to submit. You check it, and every later step works from it.</p>
+              <ul class="ticks">
+                <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>Judging weights you can edit</li>
+                <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>Prize and sponsor tracks</li>
+                <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>A live countdown to the deadline</li>
+              </ul>
+            </div>
+            <div class="frame reveal">
+              <div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i></div>
+              <img src="assets/screens/details.webp" width="1560" height="1050" loading="lazy" alt="The Details step: CivicHack 2026 confirmed, with the event, prizes and judging criteria." />
+            </div>
+          </article>
+
+          <article class="step" id="step-idea">
+            <div class="step-copy reveal">
+              <div class="step-num"><b>02</b><span class="label">Idea</span></div>
+              <h3>Three problems worth building, best first.</h3>
+              <p>One recommended problem and two alternatives, each backed by real complaints, sponsor gaps and past projects, checked for novelty and ranked in a judged tournament.</p>
+              <ul class="ticks">
+                <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>Evidence with its sources</li>
+                <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>A novelty check against past projects</li>
+                <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>Talk any idea through, and rework it</li>
+              </ul>
+            </div>
+            <div class="frame reveal">
+              <div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i></div>
+              <img src="assets/screens/idea.webp" width="1560" height="1050" loading="lazy" alt="The Idea step: Flood alerts arrive after the water, chosen as the best of three problems." />
+            </div>
+          </article>
+
+          <article class="step" id="step-plan">
+            <div class="step-copy reveal">
+              <div class="step-num"><b>03</b><span class="label">Plan</span></div>
+              <h3>A blueprint your agent can follow.</h3>
+              <p>How you win, what you build and what you skip: the architecture, stack and milestones, split into tasks. Saved as BLUEPRINT.md in your repo.</p>
+              <ul class="ticks">
+                <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>An architecture diagram, drawn for you</li>
+                <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>Milestones you can demo</li>
+                <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>Ask for changes, apply or undo them</li>
+              </ul>
+            </div>
+            <div class="frame reveal">
+              <div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i></div>
+              <img src="assets/screens/plan.webp" width="1560" height="1050" loading="lazy" alt="The Plan step: the FloodAlerts blueprint with its system overview diagram and stack." />
+            </div>
+          </article>
+
+          <article class="step" id="step-build">
+            <div class="step-copy reveal">
+              <div class="step-num"><b>04</b><span class="label">Build</span></div>
+              <h3>Your coding agent builds it, task by task.</h3>
+              <p>Watch it work through the plan in your project folder: every file it writes and every test it runs. Pause at any point, or leave it a note for the next task.</p>
+              <ul class="ticks">
+                <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>Claude Code, Codex or Antigravity</li>
+                <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>Stops at each milestone you can demo</li>
+                <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>The plan and the code beside the live feed</li>
+              </ul>
+            </div>
+            <div class="frame reveal">
+              <div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i></div>
+              <img src="assets/screens/build.webp" width="1560" height="1050" loading="lazy" alt="The Build step: all nine tasks done, with the plan beside the agent's live feed of files and tests." />
+            </div>
+          </article>
+
+          <article class="step" id="step-deck">
+            <div class="step-copy reveal">
+              <div class="step-num"><b>05</b><span class="label">Deck</span></div>
+              <h3>A pitch that fits the time limit.</h3>
+              <p>The slides and the demo script, drafted from your plan, in an editor that times every line. Present full screen, or export a PDF.</p>
+              <ul class="ticks">
+                <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>Speaking time for every slide</li>
+                <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>A coach for honest feedback</li>
+                <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>Present, or export to PDF</li>
+              </ul>
+            </div>
+            <div class="frame reveal">
+              <div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i></div>
+              <img src="assets/screens/deck.webp" width="1560" height="1050" loading="lazy" alt="The Deck step: eight slides for FloodAlerts with the script and timing for the title slide." />
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- ============================================================ chat -->
+      <section class="section" id="mango-chat">
+        <div class="wrap chat-grid">
+          <div class="reveal">
+            <span class="label">Mango</span>
+            <div class="section-head">
+              <h2>Or just talk to Mango.</h2>
+              <p>
+                Mango knows your project folder and HackMango itself. Ask about your code or what to build next, or tell it your hackathon in plain words. It
+                turns the conversation into details you save in one click.
+              </p>
+            </div>
+            <div class="quotes" aria-label="Things you can ask">
+              <span>We're at CivicHack, deadline Monday 11pm.</span>
+              <span>What should we build first?</span>
+              <span>Find the riskiest part of the code.</span>
+            </div>
+          </div>
+          <div class="frame reveal">
+            <div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i></div>
+            <img src="assets/screens/chat.webp" width="1560" height="1050" loading="lazy" alt="Mango turns hackathon details told in chat into a card, saved to Details." />
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================ features -->
+      <section class="section" id="features">
+        <div class="wrap">
+          <div class="section-head reveal">
+            <span class="label">Built for the clock</span>
+            <h2>Everything a team needs. Nothing it has to manage.</h2>
+          </div>
+          <div class="features reveal">
+            <div class="feature">
+              <div class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" /></svg></div>
+              <h3>Lives in your project folder</h3>
+              <p>The rules, ideas, plan, build log and deck are saved in your repo, under <code>.hackmango</code>. No HackMango account.</p>
+            </div>
+            <div class="feature">
+              <div class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m4 17 6-6-6-6" /><path d="M12 19h8" /></svg></div>
+              <h3>Bring your own agent</h3>
+              <p>Claude Code, Codex or Antigravity: whichever is installed and logged in on your machine. Switch any time in Settings.</p>
+            </div>
+            <div class="feature">
+              <div class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" /><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" /><path d="M4 22h16" /><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22" /><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" /><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" /></svg></div>
+              <h3>Shaped by the judging</h3>
+              <p>The weighted criteria steer which idea wins, what the plan builds first and how the pitch is told.</p>
+            </div>
+            <div class="feature">
+              <div class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" /></svg></div>
+              <h3>Undo anything</h3>
+              <p>Changes from a chat to the plan or the deck are drafted for you to apply, and can be undone.</p>
+            </div>
+            <div class="feature">
+              <div class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10" /><path d="M12 6v6l4 2" /></svg></div>
+              <h3>Always the next step</h3>
+              <p>Home shows the time left to the deadline and the one thing to do next, so nobody asks what now.</p>
+            </div>
+            <div class="feature">
+              <div class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" /><path d="M12 7v5l4 2" /></svg></div>
+              <h3>Chats you can come back to</h3>
+              <p>Every conversation with Mango is kept per project. Open an old one and carry on where you left off.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================ get started -->
+      <section class="section" id="start">
+        <div class="wrap start">
+          <div class="section-head reveal">
+            <span class="label">Get started</span>
+            <h2>Up and running before the opening talk ends.</h2>
+            <p>HackMango runs locally next to your code. Your agent's own login is all it needs.</p>
+          </div>
+          <ol class="start-steps reveal">
+            <li>
+              <div>
+                <h3>Install your coding agent</h3>
+                <p>Claude Code, Codex or Antigravity, logged in on this machine. You also need Node 20 or newer.</p>
+              </div>
+            </li>
+            <li>
+              <div>
+                <h3>Install HackMango, once</h3>
+                <div class="code"><code>npm i -g hackmango</code><button class="copy" type="button" data-copy="npm i -g hackmango">Copy</button></div>
+              </div>
+            </li>
+            <li>
+              <div>
+                <h3>Run it in your project folder</h3>
+                <p>It opens in your browser. Paste the hackathon page, or just tell Mango about it.</p>
+                <div class="code"><code>cd my-hack &amp;&amp; hackmango</code><button class="copy" type="button" data-copy="hackmango">Copy</button></div>
+              </div>
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <!-- ============================================================ faq -->
+      <section class="section" id="faq">
+        <div class="wrap faq">
+          <div class="section-head reveal">
+            <span class="label">FAQ</span>
+            <h2>Questions, answered.</h2>
+          </div>
+          <div class="reveal">
+            <details>
+              <summary>Does HackMango write the code for us?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary>
+              <p>Your coding agent does, in the Build step, one task at a time in your project folder. You choose how much it may do, and you can pause it or leave it notes at any point.</p>
+            </details>
+            <details>
+              <summary>Which hackathons does it work with?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary>
+              <p>Any. Paste the event page (Devpost, Devfolio or any other site), paste the rules as text, or tell Mango the details in the chat.</p>
+            </details>
+            <details>
+              <summary>Where is our data kept?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary>
+              <p>In your project folder, under <code>.hackmango</code>, next to your code. HackMango has no account and no server of its own; your agent talks to its own service as it normally would.</p>
+            </details>
+            <details>
+              <summary>Can we skip steps?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary>
+              <p>Yes. Already have a problem? Pressure-test it in Idea. Already have a plan? Talk to Mango. Each step works on its own, and Home always points to the next one.</p>
+            </details>
+            <details>
+              <summary>What does it cost to run?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary>
+              <p>HackMango runs on your machine. The work your agent does counts against your agent's own plan, the same as using it directly.</p>
+            </details>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- The closing call to action and the footer share one glow. -->
+    <div class="outro">
+      <div class="glow-bg final-bg" id="final-bg" aria-hidden="true"></div>
+      <!-- ============================================================ final cta -->
+      <section class="final">
+        <div class="wrap">
+          <svg class="mascot reveal" viewBox="0 0 512 512" aria-hidden="true"><path class="m-body" fill-rule="evenodd" fill="var(--mascot-body)" d="M360.5 143.0C353.9 137.8 350.4 136.0 343.5 133.2C336.6 130.5 326.6 127.4 319.0 126.2C311.4 125.1 303.0 125.9 297.8 126.2C292.5 126.6 291.7 127.3 287.8 128.5C283.8 129.7 279.0 130.9 274.0 133.5C269.0 136.1 261.4 142.0 257.5 144.2C253.6 146.5 253.6 146.6 250.5 146.8C247.4 146.9 241.5 146.0 238.8 145.2C236.0 144.5 235.8 143.9 234.2 142.5C232.7 141.1 230.5 137.8 229.2 136.8C228.0 135.8 232.6 134.5 226.5 136.5C220.4 138.5 202.9 144.0 192.8 148.5C182.6 153.0 174.3 157.8 165.8 163.8C157.2 169.8 148.2 177.9 141.5 184.5C134.8 191.1 129.9 197.7 125.8 203.5C121.6 209.3 115.8 214.9 116.5 219.5C117.2 224.1 126.8 227.2 130.2 231.0C133.7 234.8 135.3 238.0 137.0 242.0C138.7 246.0 139.8 243.0 140.2 255.0C140.8 267.0 140.5 302.3 140.0 314.0C139.5 325.7 138.8 321.0 137.0 325.0C135.2 329.0 131.8 334.8 129.5 338.0C127.2 341.2 127.2 341.6 123.2 344.5C119.2 347.4 108.3 349.8 105.5 355.2C102.7 360.7 106.7 371.4 106.5 377.2C106.3 383.1 107.4 382.4 104.5 390.2C101.6 398.1 92.2 416.4 89.0 424.5C85.8 432.6 86.0 434.2 85.5 439.0C85.0 443.8 85.0 448.3 86.0 453.2C87.0 458.2 89.4 464.2 91.5 468.5C93.6 472.8 95.4 475.6 98.5 479.2C101.6 482.9 104.8 486.7 110.2 490.5C115.7 494.3 124.2 499.3 131.0 502.2C137.8 505.2 144.5 506.6 151.0 508.0C157.5 509.4 166.8 509.9 170.2 510.5C173.7 511.1 168.6 511.5 171.5 511.8C174.4 512.0 184.8 512.0 187.8 511.8C190.7 511.5 185.0 511.1 189.0 510.5C193.0 509.9 203.7 509.8 212.0 508.2C220.3 506.7 227.2 505.4 239.0 501.2C250.8 497.1 271.3 488.8 283.0 483.5C294.7 478.2 301.7 473.6 309.0 469.2C316.3 464.9 318.8 463.6 326.8 457.5C334.8 451.4 347.2 442.1 357.0 432.8C366.8 423.4 377.7 411.0 385.2 401.2C392.8 391.5 398.2 382.0 402.5 374.2C406.8 366.5 412.9 359.3 410.8 354.8C408.6 350.2 394.8 349.4 389.8 346.8C384.7 344.1 383.1 341.8 380.5 338.8C377.9 335.7 375.9 333.0 374.0 328.5C372.1 324.0 369.8 323.2 369.0 312.0C368.2 300.8 368.2 272.5 369.0 261.2C369.8 250.0 371.6 249.2 373.8 244.2C375.9 239.3 379.0 235.0 382.0 231.5C385.0 228.0 387.6 226.0 391.8 223.5C395.9 221.0 404.1 218.0 406.8 216.5C409.4 215.0 408.8 218.5 407.8 214.8C406.8 211.0 403.5 200.2 400.8 193.8C398.0 187.3 394.4 181.1 391.5 176.2C388.6 171.4 388.4 170.0 383.2 164.5C378.1 159.0 367.1 148.2 360.5 143.0Z"/><path class="m-phones" fill-rule="evenodd" fill="var(--mascot-headphones)" d="M485.8 262.5C484.8 255.6 483.1 252.3 481.0 247.8C478.9 243.2 476.0 238.8 473.0 235.0C470.0 231.2 467.2 228.3 462.8 225.2C458.3 222.2 449.9 221.8 446.2 216.5C442.6 211.2 442.6 200.0 440.8 193.5C438.9 187.0 437.4 183.2 435.0 177.5C432.6 171.8 429.3 164.8 426.5 159.5C423.7 154.2 421.8 150.8 418.0 145.5C414.2 140.2 409.1 133.2 404.0 127.5C398.9 121.8 392.4 116.0 387.2 111.5C382.1 107.0 378.3 101.2 373.0 100.5C367.7 99.8 360.1 106.0 355.2 107.5C350.4 109.0 352.2 109.6 343.8 109.8C335.2 109.9 311.2 108.5 304.2 108.5C297.3 108.5 304.8 109.4 302.2 109.8C299.7 110.1 294.2 109.4 288.8 110.8C283.3 112.1 274.9 115.6 269.5 118.0C264.1 120.4 259.5 123.1 256.2 125.2C253.0 127.4 251.2 129.8 249.8 130.8C248.3 131.7 248.1 134.8 247.8 130.8C247.4 126.7 247.3 110.7 247.5 106.5C247.7 102.3 248.4 107.7 248.8 105.5C249.1 103.3 248.6 98.5 249.8 93.5C250.9 88.5 253.6 80.8 255.8 75.8C257.9 70.7 261.7 65.5 262.8 63.0C263.8 60.5 264.2 61.3 262.2 61.0C260.3 60.7 256.7 60.8 251.2 61.2C245.8 61.8 238.2 62.2 229.5 64.0C220.8 65.8 207.4 69.5 199.0 72.2C190.6 75.0 187.9 76.0 179.2 80.5C170.6 85.0 155.2 93.8 147.0 99.2C138.8 104.7 134.8 108.6 129.8 113.0C124.7 117.4 121.6 120.1 116.5 125.8C111.4 131.4 104.4 139.4 99.0 146.8C93.6 154.1 88.5 162.2 84.2 169.8C80.0 177.2 76.9 183.7 73.8 191.8C70.6 199.8 70.0 211.7 65.5 218.0C61.0 224.3 51.0 226.7 46.8 229.8C42.5 232.8 42.4 233.5 40.0 236.2C37.6 239.0 34.6 243.1 32.5 246.5C30.4 249.9 29.0 252.7 27.5 256.8C26.0 260.8 24.4 264.5 23.8 271.0C23.1 277.5 23.1 289.0 23.5 295.8C23.9 302.5 24.5 305.8 26.2 311.2C28.0 316.7 31.0 323.4 34.2 328.5C37.5 333.6 41.4 338.0 46.0 342.0C50.6 346.0 57.0 349.8 61.8 352.2C66.5 354.7 69.8 355.7 74.8 356.5C79.7 357.3 85.2 357.9 91.2 357.2C97.3 356.6 105.8 354.5 111.0 352.5C116.2 350.5 118.8 348.2 122.5 345.0C126.2 341.8 130.5 336.8 133.0 333.2C135.5 329.7 136.6 326.7 137.8 323.8C138.9 320.8 139.6 327.5 140.0 315.5C140.4 303.5 140.4 263.8 140.0 251.8C139.6 239.8 139.1 246.7 137.8 243.5C136.4 240.3 134.8 236.3 131.8 232.8C128.8 229.2 124.0 224.8 119.8 222.0C115.5 219.2 107.4 219.9 106.2 216.0C105.1 212.1 110.4 204.0 112.8 198.8C115.1 193.5 116.8 189.9 120.2 184.2C123.7 178.6 126.9 172.2 133.2 164.8C139.6 157.2 151.9 145.3 158.5 139.2C165.1 133.2 167.5 132.0 173.0 128.5C178.5 125.0 185.7 120.9 191.5 118.0C197.3 115.1 202.0 113.1 208.0 111.0C214.0 108.9 224.2 106.2 227.8 105.5C231.3 104.8 229.1 102.4 229.2 106.5C229.4 110.6 228.6 124.3 228.8 130.0C228.9 135.7 229.4 138.1 230.0 140.8C230.6 143.4 231.0 144.1 232.5 145.8C234.0 147.4 237.0 149.7 239.0 150.8C241.0 151.8 242.4 152.2 244.2 152.0C246.1 151.8 245.3 152.9 250.2 149.8C255.2 146.6 267.8 136.8 274.0 133.2C280.2 129.7 283.5 129.5 287.5 128.2C291.5 127.0 292.5 126.4 297.8 126.0C303.0 125.6 311.4 124.8 319.0 126.0C326.6 127.2 336.6 130.2 343.5 133.0C350.4 135.8 353.8 137.5 360.5 142.8C367.2 148.0 378.7 159.5 383.5 164.5C388.3 169.5 386.3 167.6 389.2 172.5C392.2 177.4 397.9 186.6 401.0 193.8C404.1 200.9 410.3 210.0 408.0 215.5C405.7 221.0 392.5 222.9 387.2 226.8C382.0 230.6 378.9 235.3 376.5 238.5C374.1 241.7 374.0 242.8 372.8 246.0C371.5 249.2 369.8 246.2 369.2 257.8C368.7 269.3 368.0 302.9 369.2 315.5C370.5 328.1 373.7 328.8 376.5 333.5C379.3 338.2 383.2 341.5 386.0 344.0C388.8 346.5 389.6 347.1 393.0 348.8C396.4 350.4 400.6 352.9 406.5 353.8C412.4 354.6 422.0 354.7 428.2 354.0C434.5 353.3 438.8 352.0 444.2 349.5C449.8 347.0 455.9 343.8 461.2 339.2C466.6 334.7 472.5 327.5 476.2 322.0C480.0 316.5 481.8 311.8 483.5 306.2C485.2 300.8 486.1 296.3 486.5 289.0C486.9 281.7 486.7 269.4 485.8 262.5Z"/><path class="m-leaf" fill-rule="evenodd" fill="var(--mascot-leaf)" d="M441.8 3.8C441.2 2.0 439.8 1.5 438.8 1.0C437.7 0.5 439.8 -0.6 435.5 1.0C431.2 2.6 420.1 8.5 413.2 10.8C406.4 13.0 399.7 13.6 394.2 14.2C388.8 14.9 387.5 15.2 380.5 14.8C373.5 14.3 360.6 12.2 352.5 11.8C344.4 11.3 337.9 11.5 331.8 12.2C325.6 13.0 321.5 13.9 315.8 16.0C310.0 18.1 303.4 20.8 297.0 25.0C290.6 29.2 282.9 35.5 277.2 41.5C271.6 47.5 265.5 56.8 263.0 60.8C260.5 64.7 263.2 62.8 262.0 65.2C260.8 67.8 258.0 71.0 256.0 75.8C254.0 80.5 251.2 88.5 250.0 93.5C248.8 98.5 249.4 103.3 249.0 105.5C248.6 107.7 248.0 102.3 247.8 106.5C247.5 110.7 247.4 126.5 247.8 130.5C248.1 134.5 247.4 132.0 249.8 130.5C252.1 129.0 256.3 124.6 262.0 121.5C267.7 118.4 276.7 114.0 283.8 111.8C290.8 109.5 299.2 108.8 304.2 108.2C309.3 107.7 312.1 108.0 314.0 108.2C315.9 108.5 309.7 109.5 315.8 109.5C321.8 109.5 341.8 109.7 350.5 108.5C359.2 107.3 362.2 105.1 368.2 102.5C374.2 99.9 381.2 96.2 386.5 93.0C391.8 89.8 395.8 86.7 400.0 83.0C404.2 79.3 407.6 76.3 412.0 71.0C416.4 65.7 423.0 56.6 426.5 51.2C430.0 45.9 430.8 44.0 433.0 39.0C435.2 34.0 438.2 26.1 439.8 21.5C441.3 16.9 441.9 14.2 442.2 11.2C442.6 8.3 442.3 5.5 441.8 3.8Z"/></svg>
+          <h2 class="reveal">Ship it before the buzzer.</h2>
+          <p class="reveal">HackMango handles the rules, the plan and the pitch. Your team builds the project the judges remember.</p>
+          <div class="hero-actions reveal">
+            <a href="#start" class="btn btn-primary">
+              Get started
+              <svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+            </a>
+            <a href="#how" class="btn btn-ghost">See how it works</a>
+          </div>
+        </div>
+      </section>
+
+    <footer>
+      <div class="wrap foot">
+        <a href="#top" class="brand" aria-label="HackMango home">
+          <svg viewBox="0 0 512 512" aria-hidden="true"><use href="#mango" /></svg>
+          HackMango
+        </a>
+        <nav aria-label="Footer">
+          <a href="#how">How it works</a>
+          <a href="#features">Features</a>
+          <a href="#start">Get started</a>
+          <a href="#faq">FAQ</a>
+        </nav>
+        <span>© <span id="year">2026</span> HackMango</span>
+      </div>
+    </footer>
+    </div>
+
+    <script src="grainient.js" defer></script>
+    <script src="main.js" defer></script>
+  </body>
+</html>

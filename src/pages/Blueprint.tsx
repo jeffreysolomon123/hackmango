@@ -4,6 +4,7 @@ import { problemKeyOf } from '../../shared/blueprint/schemas'
 import { useShell } from '../components/shell/shell-context'
 import { Callout, EmptyState, Page, PageHeader, PageSkeleton } from '../components/ui'
 import { useBlueprint } from '../lib/blueprint-api'
+import { BlueprintChat } from './blueprint/BlueprintChat'
 import { BlueprintView } from './blueprint/BlueprintView'
 import { DraftingView, StartPanel, StoppedNotice } from './blueprint/Drafting'
 import { ProblemBrief } from './blueprint/ProblemBrief'
@@ -17,20 +18,22 @@ export default function Blueprint() {
 
   return (
     <Page>
-      <PageHeader
-        eyebrow="pipeline · 03"
-        title="Blueprint"
-        description="How you win with the problem you chose, and the build plan your coding agent will follow."
-      />
+      {/* A finished blueprint has its own header (the product); before that, the page explains itself. */}
+      {!done && (
+        <PageHeader
+          title="Plan"
+          description="Turns the problem you chose into a ready-to-build plan: how you win, what you build and what you skip, split into tasks for your coding agent."
+        />
+      )}
       {!selected ? (
         <div className="mt-8 max-w-[720px]">
           <EmptyState
             icon={Compass}
             title="No problem chosen yet"
-            description="Run the Finder and choose one of its finalists. It lands here with its evidence, novelty check and your hackathon details."
+            description="Pick an idea first. It lands here with its evidence and your hackathon details."
             action={
               <Link to="/finder" className="btn btn-primary btn-sm">
-                Open the Finder
+                Find an idea
               </Link>
             }
           />
@@ -40,7 +43,11 @@ export default function Blueprint() {
           <PageSkeleton rows={5} />
         </div>
       ) : done ? (
-        <BlueprintView selected={selected} strategy={bp.data!.strategy!} plan={bp.data!.plan!} briefPath={bp.data!.briefPath} onRedraft={() => bp.start(true)} />
+        <>
+          <BlueprintView selected={selected} strategy={bp.data!.strategy!} plan={bp.data!.plan!} briefPath={bp.data!.briefPath} onRedraft={() => bp.start(true)} />
+          {/* Keyed by problem, so switching problems opens that blueprint's own conversation. */}
+          <BlueprintChat key={problemKeyOf(selected)} productName={bp.data!.strategy!.productName} onBlueprintChanged={() => void bp.reload()} />
+        </>
       ) : (
         <div className="mt-8 grid grid-cols-1 gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,8fr)_minmax(0,4fr)]">
           <div className="flex min-w-0 flex-col gap-8">
@@ -54,12 +61,13 @@ export default function Blueprint() {
             )}
             {state?.status === 'running' ? <DraftingView state={state} onCancel={bp.cancel} /> : <ProblemBrief selected={selected} />}
           </div>
-          <aside className="flex flex-col gap-6">
+          {/* Stays pinned in view while the brief on the left scrolls (main is the scroll container). */}
+          <aside className="flex flex-col gap-6 self-start lg:sticky lg:top-8">
             {state?.status === 'running' ? (
               <ProblemSummary selected={selected} />
             ) : (
               !(state && ['failed', 'cancelled', 'interrupted'].includes(state.status)) && (
-                <StartPanel onStart={() => bp.start(false)} stale={!!bp.data?.stale} hours={selected.profile.hoursAvailable} />
+                <StartPanel onStart={() => bp.start(false)} hours={selected.profile.hoursAvailable} />
               )
             )}
             <Link to="/finder" className="text-sm text-fg-2 underline decoration-line-strong underline-offset-4 hover:text-fg">

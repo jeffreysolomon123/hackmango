@@ -177,4 +177,34 @@ const plan: MockResponder = () => {
   return out
 }
 
-export const blueprintResponders: Record<string, MockResponder> = { 'blueprint:strategy': strategy, 'blueprint:plan': plan }
+const tagText = (prompt: string, tag: string) => new RegExp(`<${tag}>\\s*([\\s\\S]*?)\\s*</${tag}>`).exec(prompt)?.[1]?.trim() ?? ''
+
+/** Discuss: questions get an answer; a request to change something adds a task for it to the last milestone. */
+const chat: MockResponder = ({ prompt }) => {
+  const msg = tagText(prompt, 'latest_message')
+  const current = block<BlueprintPlan>(prompt, 'current_plan')
+  const wantsChange = !/^(why|what|how|is|are|can|could|should|does|do)\b/i.test(msg) && /\b(change|add|remove|cut|drop|swap|replace|rename|make|use|switch|include)\b/i.test(msg)
+  if (!wantsChange || !current)
+    return {
+      reply: `Good question. The plan keeps the golden demo path working from the first milestone, so every later task only adds to something you can already show.
+
+- **Ask me to change anything** (stack, features, milestones, tasks) and I'll draft the edit for you to apply.`,
+      edit: null,
+    }
+  const next = Math.max(0, ...current.milestones.flatMap((m) => m.tasks.map((t) => Number(t.id.slice(1))))) + 1
+  const last = current.milestones.at(-1)!
+  const title = `Requested: ${words(msg, 6)}`.slice(0, 80)
+  const revised: BlueprintPlan = {
+    ...current,
+    milestones: [
+      ...current.milestones.slice(0, -1),
+      { ...last, tasks: [...last.tasks, { id: `T${next}`, title, detail: `Do what the team asked in the chat: ${msg}`, files: [], acceptance: ['The team confirms the change works in the demo'], hours: 1, dependsOn: [] }] },
+    ],
+  }
+  return {
+    reply: `Done. I've drafted the change below: one new task in **${last.name}**. Apply it and the build and deck will follow.`,
+    edit: { summary: `Add a task for: ${words(msg, 8)}`, changes: [`Added T${next} "${title}" to ${last.id} (1h)`], strategy: null, plan: revised },
+  }
+}
+
+export const blueprintResponders: Record<string, MockResponder> = { 'blueprint:strategy': strategy, 'blueprint:plan': plan, 'blueprint:chat': chat }

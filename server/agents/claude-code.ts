@@ -9,6 +9,7 @@
 
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
+import type { TokenUsage } from '../../shared/tokens.ts'
 import { streamProcess } from './process.ts'
 import { classifyFailure, summarizeToolInput, summarizeToolResult } from './sanitize.ts'
 import {
@@ -23,8 +24,8 @@ import {
 
 const execFileP = promisify(execFile)
 
-export function buildClaudeArgs(opts: Pick<AgentRunOptions, 'model' | 'allowedTools'>): string[] {
-  assertSafeTools(opts.allowedTools)
+export function buildClaudeArgs(opts: Pick<AgentRunOptions, 'model' | 'allowedTools' | 'access'>): string[] {
+  assertSafeTools(opts.allowedTools, opts.access)
   const tools = opts.allowedTools.join(',')
   const args = ['-p', '--output-format', 'stream-json', '--verbose']
   if (opts.model) {
@@ -40,8 +41,27 @@ export function buildClaudeArgs(opts: Pick<AgentRunOptions, 'model' | 'allowedTo
   return args
 }
 
-/** Maps one stream-json line to zero or more normalized events. Unknown lines are ignored. */
-export function parseClaudeLine(line: string, toolNames = new Map<string, string>()): AgentEvent[] {
+/** A tool result's text: a plain string, or the text parts of a content array. */
+function resultText(content: unknown): string {
+  if (typeof content === 'string') return content
+  if (!Array.isArray(content)) return ''
+  return content.map((c) => (c && typeof c === 'object' && typeof (c as { text?: unknown }).text === 'string' ? (c as { text: string }).text : '')).join('\n')
+}
+
+/**
+ * Maps one stream-json line to zero or more normalized events. Unknown lines are ignored.
+ * `detail` adds each tool call's id and input, and each result's text (Build step only).
+ */
+/** The result line's `usage` block; undefined when it is missing. */
+export function parseUsage(u: unknown): TokenUsage | undefined {
+  if (!u || typeof u !== 'object') return undefined
+  const o = u as Record<string, unknown>
+  const n = (k: string) => (typeof o[k] === 'number' && Number.isFinite(o[k]) ? (o[k] as number) : 0)
+  const usage = { input: n('input_tokens'), output: n('output_tokens'), cacheRead: n('cache_read_input_tokens'), cacheWrite: n('cache_creation_input_tokens') }
+  return usage.input + usage.output + usage.cacheRead + usage.cacheWrite > 0 ? usage : undefined
+}
+
+export function parseClaudeLine(line: string, toolNames = new Map<string, string>(), detail = false): AgentEvent[] {
   let j: Record<string, any>
   try {
     j = JSON.parse(line)
@@ -59,7 +79,9 @@ export function parseClaudeLine(line: string, toolNames = new Map<string, string
         if (c.type === 'text' && c.text) out.push({ type: 'text', text: c.text })
         if (c.type === 'tool_use') {
           toolNames.set(c.id, c.name)
-          out.push({ type: 'tool_use', tool: String(c.name), summary: summarizeToolInput(c.name, c.input) })
+          const e: AgentEvent = { type: 'tool_use', tool: String(c.name), summary: summarizeToolInput(c.name, c.input) }
+          if (detail) Object.assign(e, { id: String(c.id), input: c.input && typeof c.input === 'object' ? c.input : {} })
+          out.push(e)
         }
       }
       return out
@@ -67,7 +89,11 @@ export function parseClaudeLine(line: string, toolNames = new Map<string, string
     case 'user': {
       const out: AgentEvent[] = []
       for (const c of j.message?.content ?? [])
-        if (c.type === 'tool_result') out.push({ type: 'tool_result', isError: !!c.is_error, summary: summarizeToolResult(c.content) })
+        if (c.type === 'tool_result') {
+          const e: AgentEvent = { type: 'tool_result', isError: !!c.is_error, summary: summarizeToolResult(c.content) }
+          if (detail) Object.assign(e, { id: String(c.tool_use_id ?? ''), text: resultText(c.content) })
+          out.push(e)
+        }
       return out
     }
     case 'rate_limit_event': {
@@ -91,6 +117,7 @@ export function parseClaudeLine(line: string, toolNames = new Map<string, string
           isError: !!j.is_error,
           durationMs: Number(j.duration_ms) || 0,
           costUsd: typeof j.total_cost_usd === 'number' ? j.total_cost_usd : null,
+          usage: parseUsage(j.usage),
         },
       ]
     default:
@@ -150,7 +177,7 @@ export class ClaudeCodeAdapter implements AgentAdapter {
       shell: cmd.shell,
     })) {
       if (item.kind === 'line') {
-        for (const e of parseClaudeLine(item.line, toolNames)) {
+        for (const e of parseClaudeLine(item.line, toolNames, opts.access === 'build')) {
           if (e.type === 'result') result = e
           else if (e.type === 'rate_limit' && e.status !== 'allowed' && e.status !== 'allowed_warning') limited = e
           else yield e

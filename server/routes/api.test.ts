@@ -93,8 +93,8 @@ describe('finder runs API', () => {
   it('run operations refuse the wrong state with 409 conflict', async () => {
     const s = await withProject()
     const id = (await s.call('POST', '/api/finder/runs', validCreateRun)).body.runId
-    for (const op of ['resume', 'confirm-context', 'twist', 'select']) {
-      const body = op === 'twist' ? { twist: 'local' } : op === 'select' ? { candidateId: 'C-A-01' } : op === 'confirm-context' ? { hackathonContext: (await import('../../shared/finder/schemas.fixtures.ts')).validContext } : {}
+    for (const op of ['resume', 'confirm-context', 'chat', 'chat/retry', 'select']) {
+      const body = op === 'chat' ? { message: 'Can we make it more local?' } : op === 'select' ? { candidateId: 'C-A-01' } : op === 'confirm-context' ? { hackathonContext: (await import('../../shared/finder/schemas.fixtures.ts')).validContext } : {}
       const res = await s.call('POST', `/api/finder/runs/${id}/${op}`, body)
       expect(res.status, op).toBe(409)
       expect(res.body.error.code).toBe('conflict')
@@ -169,5 +169,24 @@ describe('local-only guards', () => {
     const res = await s.call('GET', '/api/nope')
     expect(res.status).toBe(404)
     expect(res.body.error.code).toBe('not_found')
+  })
+})
+
+describe('agent API', () => {
+  it('saves the picked agent, keeps an injected adapter, and reports tokens for the picked agent', async () => {
+    const s = await startServer()
+    expect((await s.call('GET', '/api/agent')).body.agent).toBe('claude-code')
+    const picked = await s.call('POST', '/api/agent/select', { agent: 'antigravity' })
+    expect(picked.status).toBe(200)
+    expect(picked.body.agent).toBe('antigravity')
+    expect(picked.body.status.name).toBe('mock') // the injected test adapter stays in charge
+    expect((await s.call('GET', '/api/agent')).body.agent).toBe('antigravity')
+    const tokens = (await s.call('GET', '/api/tokens')).body
+    expect(tokens).toMatchObject({ agent: 'antigravity', mock: true, rates: {} })
+  })
+
+  it('rejects an unknown agent', async () => {
+    const s = await startServer()
+    expect((await s.call('POST', '/api/agent/select', { agent: 'gpt' })).status).toBe(400)
   })
 })

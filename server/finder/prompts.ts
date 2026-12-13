@@ -21,6 +21,7 @@ export type PromptName =
   | 'novelty'
   | 'judge'
   | 'finalize'
+  | 'chat'
 
 const cache = new Map<string, string>()
 const load = (name: string) => {

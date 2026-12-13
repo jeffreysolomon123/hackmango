@@ -4,8 +4,10 @@ import { Router, type Request, type Response } from 'express'
 import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { estimatePlan } from '../../shared/finder/plan.ts'
-import { ConfirmContextRequest, CreateRunRequest, SelectRequest, TwistRequest, type RunMeta } from '../../shared/finder/schemas.ts'
+import { ChatSendRequest } from '../../shared/finder/chat.ts'
+import { ConfirmContextRequest, CreateRunRequest, SelectRequest, type RunMeta } from '../../shared/finder/schemas.ts'
 import type { ConfigStore } from '../config.ts'
+import type { FinderChatService } from '../finder/chat.ts'
 import type { FinderService } from '../finder/service.ts'
 import { HttpError } from '../http.ts'
 import type { ProjectState } from '../project/project.ts'
@@ -14,7 +16,7 @@ import { createRun, eventsFile, isRunId, listRuns, readRun, stagesDir } from '..
 
 const HEARTBEAT_MS = 15_000
 
-export function finderRoutes(project: ProjectState, config: ConfigStore, finder: FinderService) {
+export function finderRoutes(project: ProjectState, config: ConfigStore, finder: FinderService, chat: FinderChatService) {
   const r = Router()
 
   const requireProject = () => {
@@ -129,17 +131,38 @@ export function finderRoutes(project: ProjectState, config: ConfigStore, finder:
     res.json({ run: await finder.resume(root, meta.id) })
   })
 
-  r.post('/api/finder/runs/:id/twist', async (req, res) => {
-    const { root, meta } = await requireRun(req)
-    const { twist } = TwistRequest.parse(req.body)
-    const child = await finder.twist(root, meta.id, twist)
-    res.status(201).json({ runId: child.id, run: child, plan: await planFor(child) })
-  })
-
   r.post('/api/finder/runs/:id/select', async (req, res) => {
     const { root, meta } = await requireRun(req)
-    const { candidateId } = SelectRequest.parse(req.body)
-    res.json({ selected: await finder.select(root, meta.id, candidateId) })
+    const { candidateId, proposalId } = SelectRequest.parse(req.body)
+    res.json({ selected: await finder.select(root, meta.id, candidateId, proposalId) })
+  })
+
+  // Problem chat: one saved conversation per finished run. Sending returns at
+  // once with status "thinking"; the page polls GET until the answer is saved.
+  r.get('/api/finder/runs/:id/chat', async (req, res) => {
+    const { root, meta } = await requireRun(req)
+    res.json({ chat: await chat.get(root, meta.id) })
+  })
+
+  r.post('/api/finder/runs/:id/chat', async (req, res) => {
+    const { root, meta } = await requireRun(req)
+    const { message } = ChatSendRequest.parse(req.body)
+    res.status(202).json({ chat: await chat.send(root, meta, message) })
+  })
+
+  r.post('/api/finder/runs/:id/chat/retry', async (req, res) => {
+    const { root, meta } = await requireRun(req)
+    res.status(202).json({ chat: await chat.retry(root, meta) })
+  })
+
+  r.post('/api/finder/runs/:id/chat/cancel', async (req, res) => {
+    const { root, meta } = await requireRun(req)
+    res.json({ chat: await chat.cancel(root, meta.id) })
+  })
+
+  r.post('/api/finder/runs/:id/chat/clear', async (req, res) => {
+    const { root, meta } = await requireRun(req)
+    res.json({ chat: await chat.clear(root, meta.id) })
   })
 
   return r
