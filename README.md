@@ -64,3 +64,7 @@ Check what will ship with `npm pack --dry-run`.
 - `docs/design-concept.md`: personality, timing-sheet metaphor, signature elements, never-list
 - `docs/design-principles.md`: what the reference screenshots do well, and the rules HackMango follows
 - Tokens live in `src/index.css`; components in `src/components/ui/`
+
+## License
+
+MIT. See [LICENSE](LICENSE).

@@ -2,6 +2,7 @@
   "name": "hackmango",
   "version": "0.1.0",
   "description": "Your hackathon project, from idea to demo: reads the rules, finds the idea, plans it, builds it with your coding agent and drafts the pitch.",
+  "license": "MIT",
   "type": "module",
   "bin": {
     "hackmango": "bin/hackmango.js"
@@ -30,7 +31,7 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/jeffreysolomon123/Nightshift.git"
+    "url": "git+https://github.com/jeffreysolomon123/hackmango.git"
   },
   "scripts": {
     "dev": "concurrently -n web,server \"vite\" \"tsx watch server/index.ts\"",
@@ -72,5 +73,9 @@
     "vite": "^8.4.0",
     "vitest": "^5.1.2",
     "zod": "^4.6.7"
+  },
+  "homepage": "https://github.com/jeffreysolomon123/hackmango#readme",
+  "bugs": {
+    "url": "https://github.com/jeffreysolomon123/hackmango/issues"
   }
 }

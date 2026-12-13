@@ -1,6 +1,6 @@
 # hackmate — design principles
 
-Extracted from the 14 screenshots in `./references/` (Linear, Vercel, Raycast, Resend).
+Extracted from reference screenshots of Linear, Vercel, Raycast and Resend (not kept in the repo).
 This is a list of *principles*, not a mood board. Nothing here is to be reproduced:
 no layouts 1:1, no logos, no copy, no illustrations, no exact colour values.
 
