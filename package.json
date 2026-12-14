@@ -45,6 +45,7 @@
     "diagrams:fixtures": "tsx scripts/render-diagram-fixtures.ts",
     "build:cli": "node scripts/build-cli.mjs",
     "start": "node bin/hackmango.js",
+    "postinstall": "node bin/postinstall.js",
     "prepublishOnly": "npm run build"
   },
   "devDependencies": {

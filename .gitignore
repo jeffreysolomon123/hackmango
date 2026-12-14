@@ -27,3 +27,6 @@ dist-server
 # hackmate project data and local secrets
 .hackmate/
 .env
+
+# npm pack output
+*.tgz

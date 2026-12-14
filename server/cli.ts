@@ -11,6 +11,7 @@ import { homedir } from 'node:os'
 import { dirname, join, parse, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { statusOf } from './agents/index.ts'
+import { colorMode, header } from './banner.ts'
 import { REAL_AGENTS, type AgentStatus, type RealAgentName } from './agents/types.ts'
 import { isInside } from './project/paths.ts'
 import { startServer, type Started } from './start.ts'
@@ -203,7 +204,7 @@ process.on('warning', (w) => {
 
 async function main() {
   const args = parseArgs(process.argv.slice(2))
-  console.log(`\n  ${c.mango('HackMango')} ${c.dim(VERSION)}\n`)
+  console.log(header(VERSION, colorMode(process.stdout), process.stdout.columns || 80))
 
   const [major] = process.versions.node.split('.').map(Number)
   if (major < 20) exit(`HackMango needs Node 20 or newer. This is Node ${process.versions.node}.`)
