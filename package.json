@@ -1,6 +1,6 @@
 {
   "name": "hackmango",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Your hackathon project, from idea to demo: reads the rules, finds the idea, plans it, builds it with your coding agent and drafts the pitch.",
   "license": "MIT",
   "type": "module",
