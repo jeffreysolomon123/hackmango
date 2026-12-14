@@ -1,0 +1,43 @@
+name: Bug report
+description: Something in HackMango doesn't work as it should.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Terminal output
+      description: What `hackmango` printed, and any error shown in the app.
+      render: shell
+  - type: input
+    id: version
+    attributes:
+      label: HackMango version
+      description: Run `hackmango --version`.
+      placeholder: 0.1.0
+    validations:
+      required: true
+  - type: dropdown
+    id: agent
+    attributes:
+      label: Coding agent
+      options:
+        - Claude Code
+        - Codex
+        - Antigravity
+        - Mock (--mock)
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: OS and Node version
+      description: For example "Windows 11, Node 22.11" (`node -v`).
+    validations:
+      required: true
