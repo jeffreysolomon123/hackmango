@@ -58,8 +58,8 @@ export function deckRoutes(project: ProjectState, deck: DeckService, chat: DeckC
   })
 
   r.post('/api/deck/chat', async (req, res) => {
-    const { message } = DeckChatSendRequest.parse(req.body)
-    res.status(202).json({ chat: await chat.send(root(), message) })
+    const { message, slideId } = DeckChatSendRequest.parse(req.body)
+    res.status(202).json({ chat: await chat.send(root(), message, slideId) })
   })
 
   r.post('/api/deck/chat/retry', async (_req, res) => {

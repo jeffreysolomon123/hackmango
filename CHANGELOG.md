@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- **Edit the deck by chat.** "Ask the coach" is now "Chat": ask for a change and it is made in the deck straight away, with an Undo. It knows which slide you have open.
+- **Fixed: text typed on a slide was lost** when you clicked an empty part of the slide.
+
 ## 0.1.1
 
 - **A welcome screen after install.** `npm i -g hackmango` shows the mango and how to start a project. It shows only for global installs in a terminal, never in CI, and it never fails the install.

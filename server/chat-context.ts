@@ -33,7 +33,7 @@ Home
 
 5. Deck
 - Drafts the pitch deck and demo script from the plan. Edit slides in the editor (text, layout, themes, colours, fonts), present it full screen, or export a PDF through the print dialog.
-- "Ask the coach" (bottom right) gives feedback and drafts changes you can apply.
+- "Chat" (bottom right) gives feedback and edits the deck for you: ask for a change to the wording, order, slides, timing or look, and it is made straight away. Each change has an Undo.
 
 Settings
 - Choose the coding agent (Claude Code, Codex or Antigravity; it must be installed and logged in on this machine) and the theme (Light, Dark or System).

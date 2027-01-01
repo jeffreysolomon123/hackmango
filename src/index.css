@@ -861,7 +861,7 @@ html[data-font-missing]::before {
       opacity: 0.3;
     }
   }
-  /* The chat bubble (Plan "Discuss", Deck coach): a white pill with the mango. */
+  /* The chat bubble (Plan "Discuss", Deck "Chat"): a white pill with the mango. */
   .discuss-fab {
     position: fixed;
     right: 24px;
@@ -900,7 +900,7 @@ html[data-font-missing]::before {
     }
   }
 
-  /* The floating chat panel (Blueprint "Discuss", Deck coach): floats over the page,
+  /* The floating chat panel (Blueprint "Discuss", Deck "Chat"): floats over the page,
      never modal, so the page stays usable while you talk. */
   .chat-float {
     position: fixed;

@@ -1,9 +1,10 @@
 // The deck editor, a small Canva: slides on the left (drag to reorder), the slide in
 // the middle (drag, resize and type on it), design on the right (element, slide,
-// theme), speaker notes under the slide, and the deck coach floating bottom right.
+// theme), speaker notes under the slide, and the deck chat floating bottom right.
 // Every change is an undo step; edits save themselves.
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { AlertTriangle, ArrowDown, ArrowUp, Copy, FileDown, LayoutTemplate, Play, Plus, RotateCcw, Trash2 } from 'lucide-react'
 import type { DeckEdit } from '../../../shared/deck/chat'
 import { applyDeckEdit } from '../../../shared/deck/edit'
@@ -214,7 +215,7 @@ export function DeckBuilder({ initial, stale, notice, onRedraft }: { initial: De
     },
     [],
   )
-  /** Saves now (the coach reads the saved deck). */
+  /** Saves now (the chat reads the saved deck). */
   const flush = useCallback(async () => {
     await deckApi.save(deckRef.current)
     setSave((s) => (s === 'dirty' ? 'saved' : s))
@@ -373,9 +374,11 @@ export function DeckBuilder({ initial, stale, notice, onRedraft }: { initial: De
     return () => window.removeEventListener('keydown', onKey)
   })
 
-  /* ---------------------------------------------------------------- coach */
+  /* ----------------------------------------------------------------- chat */
 
   const applyEdit = (e: DeckEdit) => {
+    // An edit can land while the team is typing on a slide: keep that text first.
+    flushSync(() => document.querySelector<HTMLElement>('.deck-text-editing')?.blur())
     setSnapshots((s) => ({ ...s, [e.id]: deckRef.current }))
     commit((d) => applyDeckEdit(d, e))
     setSel(null)
@@ -397,7 +400,7 @@ export function DeckBuilder({ initial, stale, notice, onRedraft }: { initial: De
     setAt(n)
   }, [])
 
-  const banner = saveError ?? actionError ?? (notice ? `The last redraft did not finish: ${notice} This is your saved deck.` : stale ? 'The blueprint changed after this deck was drafted. Ask the coach to update it, redraft it, or keep editing this one.' : null)
+  const banner = saveError ?? actionError ?? (notice ? `The last redraft did not finish: ${notice} This is your saved deck.` : stale ? 'The blueprint changed after this deck was drafted. Ask in Chat to update it, redraft it, or keep editing this one.' : null)
 
   return (
     <div className="@container flex h-full min-h-0 flex-col">
@@ -627,7 +630,7 @@ export function DeckBuilder({ initial, stale, notice, onRedraft }: { initial: De
         }}
       />
 
-      {!presenting && <DeckChat flush={flush} onApply={applyEdit} onUndo={undoEdit} canUndo={(id) => !!snapshots[id]} />}
+      {!presenting && <DeckChat slideId={slide.id} flush={flush} onApply={applyEdit} onUndo={undoEdit} canUndo={(id) => !!snapshots[id]} />}
       {presenting && <Present deck={deck} start={index} onClose={closePresent} />}
       <PrintDeck deck={deck} />
     </div>

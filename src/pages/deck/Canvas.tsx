@@ -149,10 +149,14 @@ export function Canvas({
     }
   }
 
+  /** Commits the text being typed. Its editor saves on blur, and unmounting it first would lose the text. */
+  const finishTyping = () => frame.current?.querySelector<HTMLElement>('.deck-text-editing')?.blur()
+
   const begin = (ev: ReactPointerEvent, e: SlideElement, kind: 'move' | Handle) => {
     if (ev.button !== 0) return
     ev.stopPropagation()
     ev.preventDefault()
+    finishTyping()
     ;(ev.currentTarget as HTMLElement).setPointerCapture(ev.pointerId)
     onSelect(e.id)
     gesture.current = { id: e.id, kind, px: ev.clientX, py: ev.clientY, start: { x: e.x, y: e.y, w: e.w, h: e.h }, size: e.type === 'text' ? e.size : undefined, moved: false }
@@ -220,6 +224,7 @@ export function Canvas({
       className={cn('select-none', dropping && 'outline-2 outline-offset-2 outline-[rgb(232_141_204)]')}
       onPointerDown={(ev) => {
         if (ev.target === ev.currentTarget || !(ev.target as HTMLElement).closest('[data-el]')) {
+          finishTyping()
           onSelect(null)
           onEditing(null)
         }
