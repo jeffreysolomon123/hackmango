@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.0
 
 - **Finding an idea uses far fewer tokens.** Web research runs on a budget, and fixing a badly formatted answer no longer repeats the research behind it.
 - **Finish early.** "Finish with what I have" stops the research and builds results from what was found so far. It also works on a cancelled run, or one your usage limit stopped. Ideas nobody checked for novelty say so.
