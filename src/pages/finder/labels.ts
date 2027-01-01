@@ -6,8 +6,8 @@ export const STAGE_LABEL: Record<StageId, string> = {
   lenses: 'Gather evidence',
   generate: 'Generate candidates',
   dedupe: 'Merge duplicates',
-  novelty: 'Check novelty',
-  tournament: 'Run the tournament',
+  novelty: 'Check what already exists',
+  tournament: 'Judge ideas head to head',
   finalize: 'Write up finalists',
 }
 
@@ -21,9 +21,9 @@ export const MODES: { id: FinderMode; label: string; hint: string }[] = [
 export const MODE_SHORT: Record<FinderMode, string> = { theme: 'theme', open: 'open', list: 'list', own: 'own idea' }
 
 export const DEPTHS: { id: Depth; label: string; hint: string }[] = [
-  { id: 'quick', label: 'Quick', hint: 'Pain, saturation and insider evidence; 3 generators; top 5 in a 2-round tournament.' },
-  { id: 'standard', label: 'Standard', hint: 'Adds sponsor and why-now evidence; 5 generators; top 8, 3 rounds.' },
-  { id: 'deep', label: 'Deep', hint: 'Every lens twice with different queries; 8 generators; top 8, 4 rounds.' },
+  { id: 'quick', label: 'Quick', hint: 'Up to 8 ideas checked for novelty. The top 5 go head to head.' },
+  { id: 'standard', label: 'Standard', hint: 'Up to 12 ideas checked, top 8 head to head. Adds sponsor gaps and why now.' },
+  { id: 'deep', label: 'Deep', hint: 'Up to 16 ideas checked, top 8 head to head. Searches every angle twice.' },
 ]
 
 export const TWISTS: { id: Twist; label: string; hint: string }[] = [

@@ -25,6 +25,13 @@ import type { PageReader } from '../web/page-text.ts'
 
 const RESUMABLE = new Set<RunMeta['status']>(['interrupted', 'cancelled', 'failed'])
 
+async function hasEvidence(root: string, runId: string) {
+  const dir = stagesDir(root, runId)
+  for (const f of await readdir(dir).catch(() => [] as string[]))
+    if (/^03-lens-.+\.json$/.test(f) && (await readJsonIfValid(join(dir, f), LensOutput))?.items.length) return true
+  return false
+}
+
 export class FinderService {
   private readonly active = new Map<string, { ctl: RunController; done: Promise<void> }>()
   private readonly runner: AgentRunner
@@ -132,11 +139,33 @@ export class FinderService {
     throw new HttpError(409, 'conflict', `A ${meta.status} run cannot be cancelled.`)
   }
 
+  /**
+   * Results from what was found so far: stops the research and goes straight to the
+   * write-up. Works on a running run and on one that was cancelled or interrupted.
+   */
+  async finish(root: string, runId: string) {
+    const meta = await this.load(root, runId)
+    const live = this.active.get(runId)
+    const running = live?.ctl.meta.status === 'running'
+    if (!running && !RESUMABLE.has(meta.status)) throw new HttpError(409, 'conflict', `A ${meta.status} run cannot be finished early.`)
+    if (!(await hasEvidence(root, runId))) throw new HttpError(409, 'conflict', 'Nothing has been found yet, so there are no results to show.')
+    if (running) {
+      if (!live.ctl.finishing) await live.ctl.finishEarly()
+      return live.ctl.meta
+    }
+    meta.finishEarly = true
+    return this.relaunch(root, meta)
+  }
+
   /** Continues from the first unfinished stage; finished parts are skipped (spec §3). */
   async resume(root: string, runId: string) {
     const meta = await this.load(root, runId)
     if (meta.status === 'waiting') throw new HttpError(409, 'conflict', 'This run is waiting for you to confirm the hackathon details.')
     if (!RESUMABLE.has(meta.status)) throw new HttpError(409, 'conflict', `A ${meta.status} run cannot be resumed.`)
+    return this.relaunch(root, meta)
+  }
+
+  private relaunch(root: string, meta: RunMeta) {
     for (const s of Object.values(meta.stages)) {
       if (s.status === 'running' || s.status === 'interrupted' || s.status === 'failed') {
         s.status = 'pending'

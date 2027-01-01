@@ -9,8 +9,7 @@
 
 import { readFileSync } from 'node:fs'
 import { mkdir, rename, rm, writeFile } from 'node:fs/promises'
-import { dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join } from 'node:path'
 import type { ZodType } from 'zod'
 import {
   BlueprintPlan,
@@ -24,6 +23,7 @@ import { SelectedProblem } from '../../shared/finder/schemas.ts'
 import type { AgentRunner } from '../agents/runner.ts'
 import { runStructured, StructuredCallError, StructuredOutputError } from '../agents/structured.ts'
 import { AgentCallError } from '../agents/types.ts'
+import { assetDir } from '../assets.ts'
 import type { ConfigStore } from '../config.ts'
 import { fill } from '../finder/prompts.ts'
 import { HttpError } from '../http.ts'
@@ -31,7 +31,7 @@ import { readJsonIfValid, writeFileAtomic, writeJsonAtomic } from '../storage/at
 import { hackmangoDir } from '../storage/runs.ts'
 import { renderBrief } from './brief.ts'
 
-const PROMPTS = join(dirname(fileURLToPath(import.meta.url)), 'prompts')
+const PROMPTS = assetDir('blueprint/prompts')
 export const prompt = (name: 'strategy' | 'plan' | 'chat', vars: Record<string, string | number>) => {
   const read = (n: string) => readFileSync(join(PROMPTS, `${n}.md`), 'utf8').replace(/\r\n/g, '\n').trim()
   return `${read('preamble')}\n\n${fill(read(name), vars)}\n`
@@ -109,12 +109,12 @@ export function promptVars(sel: SelectedProblem) {
 }
 
 export function friendly(e: unknown): string {
-  if (e instanceof StructuredOutputError) return 'The agent’s answer did not match the plan format, even after a repair attempt. Try again.'
+  if (e instanceof StructuredOutputError) return 'Mango’s answer did not match the plan format, even after a repair attempt. Try again.'
   if (e instanceof AgentCallError) {
     if (e.kind === 'quota') return 'Your agent hit its usage limit. Wait for it to reset, then continue.'
     if (e.kind === 'auth') return 'Your agent is not logged in. Log in (claude /login), then continue.'
     if (e.kind === 'not_installed') return 'No coding agent was found. Install Claude Code, then continue.'
-    if (e.kind === 'timeout') return 'The agent took too long to answer, twice. Try again.'
+    if (e.kind === 'timeout') return 'Mango took too long to answer, twice. Try again.'
     if (e.kind === 'cancelled') return 'Stopped.'
   }
   return e instanceof Error ? e.message : 'Something went wrong.'

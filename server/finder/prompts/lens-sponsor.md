@@ -6,4 +6,6 @@ For the sponsor technologies below, read their docs, changelogs and GitHub issue
 {{sponsors}}
 </sponsors>
 
+{{searchBudget}}
+
 {{evidenceSchema}}

@@ -239,6 +239,65 @@ describe('interrupt, cancel and resume', () => {
   })
 })
 
+describe('finish early', () => {
+  /** Starts a run, waits for a call that hangs, and asks for results. */
+  async function finishDuring(script: MockOptions['script'], hanging: string, ready: (files: string[]) => boolean) {
+    const s = await setup({ script })
+    const id = (await s.call('POST', '/api/finder/runs', quick({ mode: 'open', inputs: { hackathonUrl: null } }))).body.runId as string
+    await s.call('POST', `/api/finder/runs/${id}/start`, {})
+    const until = Date.now() + 10_000
+    const files = () => readdir(stagesDir(s.root, id)).catch(() => [] as string[])
+    while (!(s.adapter.calls.some((c) => c.tag.startsWith(hanging)) && ready(await files())) && Date.now() < until) await new Promise((r) => setTimeout(r, 20))
+    const res = await s.call('POST', `/api/finder/runs/${id}/finish`, {})
+    expect(res.status).toBe(200)
+    const run = await waitFor(s, id, ['done', 'failed', 'interrupted', 'cancelled'])
+    expect(run.status, run.message ?? '').toBe('done')
+    const nov = JSON.parse(await readFile(join(stagesDir(s.root, id), '06-novelty.json'), 'utf8'))
+    return { s, id, run, nov, fin: await finalists(s.root, id) }
+  }
+
+  it('during the evidence search: uses the evidence found, says nothing was checked, and can be chosen', async () => {
+    const { s, id, nov, fin } = await finishDuring({ 'lens:saturation': ['hang'] }, 'lens:saturation', (f) => f.includes('03-lens-pain.json'))
+    expect(s.adapter.calls.filter((c) => c.tag.startsWith('generate:'))).toHaveLength(1)
+    expect(s.adapter.calls.some((c) => /^(novelty|judge|dedupe)/.test(c.tag))).toBe(false)
+    expect(nov.checks).toEqual([])
+    expect(fin.finalists.length).toBeGreaterThan(0)
+    expect(fin.finalists.every((f) => /Not checked/.test(f.noveltyNote))).toBe(true)
+    await expectHandoff(s, id)
+  })
+
+  it('during the novelty checks: a checked idea is the top pick', async () => {
+    const { s, fin, nov } = await finishDuring({ 'novelty:C-A-02': ['hang'], 'novelty:C-A-03': ['hang'], 'novelty:C-B-01': ['hang'] }, 'novelty:', (f) => f.some((x) => /^06-novelty-C/.test(x)))
+    expect(s.adapter.calls.some((c) => c.tag.startsWith('judge:'))).toBe(false)
+    if (nov.checks.length) expect(nov.checks.map((c: { candidateId: string }) => c.candidateId)).toContain(fin.finalists[0].candidateId)
+  })
+
+  it('during the tournament: a half-judged round is thrown away', async () => {
+    const { s, id, run } = await finishDuring({ 'judge:R1:target-user:AB': ['hang'] }, 'judge:R1:target-user:AB', () => true)
+    expect(run.stages.tournament.status).toBe('skipped')
+    expect(JSON.parse(await readFile(join(stagesDir(s.root, id), '07-tournament.json'), 'utf8')).rounds).toEqual([])
+  })
+
+  it('after the usage limit stopped the run, results still come without the agent', async () => {
+    const s = await setup({ script: { novelty: ['quota'], finalize: ['quota'] } })
+    const { id, run } = await runToEnd(s, quick({ mode: 'open', inputs: { hackathonUrl: null } }))
+    expect(run).toMatchObject({ status: 'interrupted', reason: 'quota' })
+    expect((await s.call('POST', `/api/finder/runs/${id}/finish`, {})).status).toBe(200)
+    const after = await waitFor(s, id, ['done', 'failed', 'interrupted'])
+    expect(after.status, after.message ?? '').toBe('done')
+    const fin = await finalists(s.root, id)
+    expect(fin.finalists.length).toBeGreaterThan(0)
+    expect(fin.finalists[0].feasibility.hoursNeeded).toBe(0)
+    await expectHandoff(s, id)
+  })
+
+  it('refuses when nothing was found yet', async () => {
+    const s = await setup({ script: { searchspace: ['quota'] } })
+    const { id } = await runToEnd(s, quick({ mode: 'open', inputs: { hackathonUrl: null } }))
+    expect((await s.call('POST', `/api/finder/runs/${id}/finish`, {})).status).toBe(409)
+  })
+})
+
 describe('honest failure states', () => {
   it('every lens weak → stops with a clear "not enough evidence" message', async () => {
     const s = await setup({ responders: { ...mockResponders, lens: ({ part }) => ({ lens: part.split('-')[0], items: [] }) } })

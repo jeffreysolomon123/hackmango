@@ -53,6 +53,8 @@ export const finderApi = {
   confirm: (id: string, hackathonContext: HackathonContext) =>
     api<{ run: RunMeta }>('POST', `/api/finder/runs/${id}/confirm-context`, { hackathonContext }),
   cancel: (id: string) => api<{ run: RunMeta }>('POST', `/api/finder/runs/${id}/cancel`, {}),
+  /** Stop researching and show results from what was found so far. */
+  finish: (id: string) => api<{ run: RunMeta }>('POST', `/api/finder/runs/${id}/finish`, {}),
   resume: (id: string) => api<{ run: RunMeta }>('POST', `/api/finder/runs/${id}/resume`, {}),
   select: (id: string, candidateId: string, proposalId?: string) =>
     api<{ selected: SelectedProblem }>('POST', `/api/finder/runs/${id}/select`, { candidateId, proposalId }),

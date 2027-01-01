@@ -64,6 +64,24 @@ export class FinderStop extends Error {
 }
 
 const WEB = ['WebSearch', 'WebFetch']
+
+/**
+ * Web research is most of a run's cost: every turn re-reads everything found so
+ * far, so many small turns cost far more than a few batched ones.
+ */
+const searchBudget = (searches: number, fetches: number) =>
+  `Research budget: at most ${searches} searches and ${fetches} page reads in total. Plan first, then send your searches together in one turn, and read pages together in one turn. Search results already give titles, urls and snippets: open a page only when you need its exact words or details. Stop once you have enough. If the budget runs out, return what you found; fewer, well-supported items beat guesses.`
+const LENS_BUDGET = searchBudget(14, 12)
+/** Every idea is built on the pain evidence, so it gets the most room. */
+const PAIN_BUDGET = searchBudget(20, 16)
+const NOVELTY_BUDGET = searchBudget(8, 4)
+
+/** Thrown inside a part that "finish with what I have" stopped or never started. */
+class PartSkipped extends Error {}
+
+/** Stages whose running calls are worth stopping when the user wants results now. */
+const STOPPABLE = new Set<StageId>(['lenses', 'novelty', 'tournament'])
+const NOT_CHECKED = 'Not checked against existing projects, because this run was finished early. Search for similar projects before you commit.'
 const FATAL = new Set(['quota', 'auth', 'not_installed', 'cancelled'])
 const isFatal = (e: unknown) => e instanceof AgentCallError && FATAL.has(e.kind)
 
@@ -95,6 +113,8 @@ export class RunController {
   readonly deps: PipelineDeps
   readonly ctrl = new AbortController()
   cancelRequested = false
+  /** Stops the calls in flight without stopping the run (finish early). */
+  private readonly stopCalls = new AbortController()
   private fatal: Error | null = null
   private currentStage: StageId | null = null
   private saving: Promise<unknown> = Promise.resolve()
@@ -111,6 +131,19 @@ export class RunController {
   get id() {
     return this.meta.id
   }
+  /** The user wants results from what is already found. */
+  get finishing() {
+    return this.meta.finishEarly
+  }
+
+  /** Stop researching and write up what exists. The last steps still run. */
+  async finishEarly() {
+    this.meta.finishEarly = true
+    await this.save()
+    await this.emit({ type: 'run_finishing' })
+    if (this.currentStage && STOPPABLE.has(this.currentStage)) this.stopCalls.abort()
+  }
+
   get preset() {
     return DEPTH_PRESETS[this.meta.depth]
   }
@@ -166,6 +199,7 @@ export class RunController {
 
   /** One agent step with schema validation, repair and retry (spec §5). */
   async agent<T>(stage: StageId, tag: string, tier: ModelTier, prompt: string, schema: ZodType<T>, tools: string[]): Promise<T> {
+    const stoppable = STOPPABLE.has(stage)
     try {
       const r = await runStructured({
         runner: this.deps.runner,
@@ -176,7 +210,7 @@ export class RunController {
         model: this.meta.models[tier],
         allowedTools: tools,
         timeoutMs: this.deps.config.agentTimeoutMs,
-        signal: this.ctrl.signal,
+        signal: stoppable ? AbortSignal.any([this.ctrl.signal, this.stopCalls.signal]) : this.ctrl.signal,
         onEvent: (e) => {
           if (e.type === 'tool_use') void this.emit({ type: 'agent_event', stage, tool: e.tool, summary: e.summary })
         },
@@ -184,6 +218,7 @@ export class RunController {
       await this.logCall(stage, r.record)
       return r.data
     } catch (e) {
+      if (stoppable && this.stopCalls.signal.aborted && !this.ctrl.signal.aborted) throw new PartSkipped()
       if (e instanceof StructuredCallError || e instanceof StructuredOutputError) await this.logCall(stage, e.record)
       if (e instanceof StructuredOutputError) await writeFile(this.partPath(`${slug(tag)}.raw.txt`), e.raw, 'utf8').catch(() => {})
       if (isFatal(e)) this.trip(e as Error)
@@ -204,6 +239,7 @@ export class RunController {
         try {
           await fn(t)
         } catch (e) {
+          if (e instanceof PartSkipped) return
           if (isFatal(e) || this.ctrl.signal.aborted) {
             if (isFatal(e)) this.trip(e as Error)
             return
@@ -465,6 +501,7 @@ const lensesStage: Stage = async (c) => {
   await c.parts('lenses', parts, (x) => x.part, async ({ lens, pass, part }) => {
     const file = c.path('lenses', part)
     if (await readJsonIfValid(file, LensOutput)) return // resume: already done
+    if (c.finishing) throw new PartSkipped()
     const passNote = pass > 1 ? PASS2 : ''
     const empty = (why: string) =>
       writeJsonAtomic(file, { lens, items: [], weak: true, droppedCount: 0, clicheList: [], whiteSpace: [] }, LensOutput).then(() => why)
@@ -482,7 +519,7 @@ const lensesStage: Stage = async (c) => {
       whynow: () => ({ passNote, searchSpace: subAreas.map((s) => ({ name: s.name, rationale: s.rationale })) }),
       insider: () => ({ insiderAccess: p.insiderAccess, skillsAndInterests: { skills: p.skills, interests: p.interests } }),
     }
-    const prompt = renderPrompt(`lens-${lens}`, { ...vars[lens](), evidenceSchema: evidenceSchema(lens) })
+    const prompt = renderPrompt(`lens-${lens}`, { ...vars[lens](), searchBudget: lens === 'pain' ? PAIN_BUDGET : LENS_BUDGET, evidenceSchema: evidenceSchema(lens) })
     const raw = await c.agent('lenses', `lens:${part}`, 'standard', prompt, LensOutput, lens === 'insider' ? [] : WEB)
 
     let items = normalizeEvidence(raw.items, lens, pass)
@@ -504,7 +541,8 @@ const lensesStage: Stage = async (c) => {
   })
 
   const outs = await c.lensOutputs()
-  if (!outs.length || outs.every((o) => o.weak))
+  // Finishing early works with whatever evidence there is; a full run needs enough of it.
+  if (c.finishing ? !outs.some((o) => o.items.length) : !outs.length || outs.every((o) => o.weak))
     throw new FinderStop(
       'weak_evidence',
       'Not enough evidence found. Try broadening your theme or adding more insider access, then start a new run.',
@@ -562,7 +600,8 @@ const generateStage: Stage = async (c) => {
   const whiteSpace = [...new Set(lenses.flatMap((o) => o.whiteSpace))]
   const seen = c.meta.twist ? [...new Set((await ancestorCandidates(c)).map((x) => x.title))] : []
   const { profile } = c.meta.inputs
-  const gens = GENERATORS.slice(0, c.preset.generators)
+  // Finishing early: keep the candidates there are, or make one set from all the evidence.
+  const gens = !c.finishing ? GENERATORS.slice(0, c.preset.generators) : (await c.allCandidates()).length ? [] : (['A'] as const)
 
   const modeInstructions = (() => {
     if (c.meta.mode === 'list')
@@ -572,11 +611,11 @@ const generateStage: Stage = async (c) => {
     return whiteSpace.length ? `Underbuilt areas worth considering:\n<white_space>\n${JSON.stringify(whiteSpace)}\n</white_space>` : ''
   })()
 
-  await c.parts('generate', gens, (g) => `generator ${g}`, async (gen) => {
+  await c.parts<(typeof GENERATORS)[number]>('generate', [...gens], (g) => `generator ${g}`, async (gen) => {
     const file = c.path('generate', gen)
     const existing = await readJsonIfValid(file, CandidatesOutput)
     if (existing) return
-    const slice = evidenceSlice(gen, pool)
+    const slice = c.finishing ? pool : evidenceSlice(gen, pool)
     const prompt = renderPrompt('generate', {
       persona: PERSONAS[gen],
       evidenceSlice: slice.map(compactEvidence),
@@ -622,7 +661,15 @@ const dedupeStage: Stage = async (c) => {
   const byId = new Map(all.map((x) => [x.id, x]))
   const cap = c.preset.survivorsCap
   const prompt = renderPrompt('dedupe', { cap, candidates: all })
-  const out = await c.agent('dedupe', 'dedupe', 'cheap', prompt, DedupedOutput, [])
+  let out: DedupedOutput = { candidates: [] }
+  // One generator's candidates are already distinct, so finishing early skips the call for them.
+  if (!c.finishing || new Set(all.map((x) => x.source.generator)).size > 1) {
+    try {
+      out = await c.agent('dedupe', 'dedupe', 'cheap', prompt, DedupedOutput, [])
+    } catch (e) {
+      if (!c.finishing || c.cancelRequested) throw e // finishing early: go on without merging
+    }
+  }
 
   const used = new Set<string>()
   let survivors: ProblemCandidate[] = []
@@ -659,7 +706,8 @@ const noveltyStage: Stage = async (c) => {
       await writeJsonAtomic(file, copied, NoveltyCheck)
       return void checks.set(cand.id, copied)
     }
-    const prompt = renderPrompt('novelty', { candidate: cand, candidateId: cand.id })
+    if (c.finishing) throw new PartSkipped()
+    const prompt = renderPrompt('novelty', { candidate: cand, candidateId: cand.id, searchBudget: NOVELTY_BUDGET })
     const raw = await c.agent('novelty', `novelty:${cand.id}`, 'standard', prompt, NoveltyCheck, WEB)
     const verdicts = raw.similar.length ? await c.deps.verify(raw.similar.map((s) => ({ url: s.url, title: s.name }))) : new Map()
     const check: NoveltyCheck = {
@@ -674,8 +722,13 @@ const noveltyStage: Stage = async (c) => {
 
   // Saturated ideas are never kept silently: sharpen them or drop them.
   const out: NoveltyOutput = { checks: [], candidates: [], dropped: [], variants: [] }
+  const unchecked: ProblemCandidate[] = []
   for (const cand of candidates) {
     const check = checks.get(cand.id)
+    if (!check && c.finishing) {
+      unchecked.push(cand)
+      continue
+    }
     if (!check) {
       out.dropped.push({ candidateId: cand.id, reason: 'The novelty check failed.' })
       continue
@@ -690,6 +743,8 @@ const noveltyStage: Stage = async (c) => {
       out.variants.push({ from: cand.id, to: id })
     } else out.dropped.push({ candidateId: cand.id, reason: `Saturated (crowdedness ${check.crowdedness}) with no sharper angle.` })
   }
+  // Finished early: unchecked ideas only fill the places checked ones leave empty, and stay without a check.
+  out.candidates.push(...unchecked.slice(0, Math.max(0, 3 - out.candidates.length)))
   await writeJsonAtomic(c.path('novelty'), out, NoveltyOutput)
   if (!out.candidates.length)
     throw new FinderStop('zero_results', 'Every candidate turned out to be crowded. Try a twist, a narrower theme, or more insider access.')
@@ -733,11 +788,12 @@ const tournamentStage: Stage = async (c) => {
     }
   }
 
-  for (let round = state.rounds.length + 1; round <= c.preset.rounds; round++) {
+  for (let round = state.rounds.length + 1; round <= c.preset.rounds && !c.finishing; round++) {
     const pairs = swissPairs(round, entrants, state.ratings, played)
     const calls = JUDGE_PERSONAS.flatMap((persona) => (['AB', 'BA'] as const).map((order) => ({ persona, order })))
     const got = new Map<string, Judgment>() // `${persona}|${order}|${pairId}`
     let rejected = 0
+    let answered = 0
     const allowed = (p: Pair) => new Set([...byId.get(p.a)!.evidenceIds, ...byId.get(p.b)!.evidenceIds])
 
     await c.parts('tournament', calls, (x) => `round ${round}: ${x.persona} (${x.order})`, async ({ persona, order }) => {
@@ -751,6 +807,7 @@ const tournamentStage: Stage = async (c) => {
         pairs: shown,
       })
       const out = await c.agent('tournament', `judge:R${round}:${slug(persona)}:${order}`, 'strong', prompt, JudgeOutput, [])
+      answered++
       for (const j of out.judgments) {
         const pair = pairs.find((p) => p.pairId === j.pairId)
         const key = `${persona}|${order}|${j.pairId}`
@@ -762,6 +819,8 @@ const tournamentStage: Stage = async (c) => {
         got.set(key, j)
       }
     })
+
+    if (c.finishing && answered < calls.length) break // a half-judged round would favour one side
 
     const judgments: TournamentOutput['rounds'][number]['judgments'] = []
     const outcomes: TournamentOutput['rounds'][number]['outcomes'] = []
@@ -780,9 +839,41 @@ const tournamentStage: Stage = async (c) => {
     state.rounds.push({ round, pairs, judgments, rejected, outcomes })
     await writeJsonAtomic(c.path('tournament'), state, TournamentOutput) // resumable per round
   }
+  if (!state.rounds.length) {
+    // Nothing was judged: no ratings, so the write-up ranks by evidence instead.
+    await writeJsonAtomic(c.path('tournament'), { ratings: {}, rounds: [], entrants: [] }, TournamentOutput)
+    return 'skipped'
+  }
 }
 
 /* ---------------------------------------------------------------- 8. finalize */
+
+/** Finalists built from the candidates alone, for when no agent can write them up. Unknowns stay unknown. */
+function plainWriteUp(cands: ProblemCandidate[], checks: Map<string, NoveltyCheck>): FinalistsOutput {
+  return {
+    finalists: cands.map((cand, i) => ({
+      candidateId: cand.id,
+      rank: i + 1,
+      recommended: i === 0,
+      oneLiner: cand.title,
+      summary: '',
+      who: cand.who,
+      today: cand.currentWorkaround,
+      whyUnsolved: cand.whyUnsolved,
+      topEvidenceIds: cand.evidenceIds.slice(0, 3),
+      noveltyNote: checks.get(cand.id)?.gapNote ?? NOT_CHECKED,
+      crowdedness: checks.get(cand.id)?.crowdedness ?? 3,
+      hackathonFit: [],
+      feasibility: { hoursNeeded: 0, fitsHoursAvailable: false, notes: 'Not estimated: this run was finished early.' },
+      demoGoldenPath: 'Not written: this run was finished early.',
+      risks: [],
+      whyThisRank: 'Ranked by the evidence and checks finished so far.',
+    })),
+    viability: null,
+    sharpenedStatement: null,
+    wedgeAngles: [],
+  }
+}
 
 const finalizeStage: Stage = async (c) => {
   const nov = (await readJsonIfValid(c.path('novelty'), NoveltyOutput))!
@@ -794,7 +885,8 @@ const finalizeStage: Stage = async (c) => {
   // Entrants are ranked by Elo; everyone else sits below them by seed score.
   const ranked = nov.candidates.map((cand) => ({
     id: cand.id,
-    rating: tour?.ratings[cand.id] ?? ELO_START - 500 + seedScore(cand, evidence, crowd.get(cand.id)?.crowdedness ?? 3),
+    // Ideas whose novelty was never checked (finished early) rank below every checked one.
+    rating: (tour?.ratings[cand.id] ?? ELO_START - 500 + seedScore(cand, evidence, crowd.get(cand.id)?.crowdedness ?? 3)) - (crowd.has(cand.id) ? 0 : 5000),
     cluster: clusterOf(cand.id.replace(/^I-/, '')),
     generator: cand.source.generator,
   }))
@@ -805,9 +897,12 @@ const finalizeStage: Stage = async (c) => {
     count: chosen.length,
     hoursAvailable: c.meta.inputs.profile.hoursAvailable,
     ownModeNote:
-      c.meta.mode === 'own'
+      (c.meta.mode === 'own'
         ? 'This is mode "own": the user brought their own problem. Also set `viability` (real | crowded | weak) for it, a `sharpenedStatement`, and 2 `wedgeAngles` (narrow first versions that are easier to win with).'
-        : 'Set `viability` and `sharpenedStatement` to null and `wedgeAngles` to [].',
+        : 'Set `viability` and `sharpenedStatement` to null and `wedgeAngles` to [].') +
+      (c.finishing
+        ? ' This run was finished early, so some checks are missing. Where `novelty` is null, nobody searched for existing projects: say that and claim nothing about novelty. Do not mention tournament results that are not shown.'
+        : ''),
     finalists: chosen.map((r, i) => {
       const cand = byId.get(r.id)!
       return {
@@ -820,7 +915,15 @@ const finalizeStage: Stage = async (c) => {
     }),
     context: { name: ctx.name, theme: ctx.theme, judgingCriteria: ctx.judgingCriteria, sponsors: ctx.sponsors },
   })
-  const out = await c.agent('finalize', 'finalize', 'strong', prompt, FinalistsOutput, [])
+  let out: FinalistsOutput
+  try {
+    out = await c.agent('finalize', 'finalize', 'strong', prompt, FinalistsOutput, [])
+  } catch (e) {
+    if (!c.finishing || c.cancelRequested) throw e
+    // Finishing early must end in results, even when the usage limit is what stopped the run.
+    await c.emit({ type: 'error', stage: 'finalize', message: 'The write-up could not be generated, so these are the ideas as they were found.', recoverable: true })
+    out = plainWriteUp(chosen.map((r) => byId.get(r.id)!), crowd)
+  }
 
   // The server, not the model, decides which candidates are finalists and in what order.
   const fromAgent = new Map(out.finalists.map((f) => [f.candidateId, f]))
@@ -837,6 +940,7 @@ const finalizeStage: Stage = async (c) => {
         recommended: false,
         topEvidenceIds: (top.length ? top : cand.evidenceIds).slice(0, 3),
         crowdedness: crowd.get(r.id)?.crowdedness ?? f!.crowdedness,
+        noveltyNote: crowd.has(r.id) ? f!.noveltyNote : NOT_CHECKED,
       }
     })
   if (!finalists.length) throw new Error('The finalize step returned none of the chosen candidates.')

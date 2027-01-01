@@ -3,11 +3,11 @@
 // flow at zero token cost, and scriptable so tests can force failures.
 
 import { readFile } from 'node:fs/promises'
-import { dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join } from 'node:path'
+import { assetDir } from '../assets.ts'
 import { assertSafeTools, type AgentAdapter, type AgentEvent, type AgentRunOptions } from './types.ts'
 
-export const FIXTURES_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'finder', 'fixtures')
+export const FIXTURES_DIR = assetDir('finder/fixtures')
 
 /** What a scripted call does instead of answering normally. */
 export type MockBehavior = 'ok' | 'bad-json' | 'invalid-schema' | 'no-block' | 'crash' | 'hang' | 'quota' | 'auth'

@@ -39,12 +39,12 @@ export async function findProposal(root: string, runId: string, proposalId: stri
 }
 
 function friendly(e: unknown): string {
-  if (e instanceof StructuredOutputError) return 'The agent answered in a format that could not be read, even after a repair attempt. Try again.'
+  if (e instanceof StructuredOutputError) return 'Mango answered in a format that could not be read, even after a repair attempt. Try again.'
   if (e instanceof AgentCallError) {
     if (e.kind === 'quota') return 'Your agent hit its usage limit. Wait for it to reset, then try again.'
     if (e.kind === 'auth') return 'Your agent is not logged in. Log in (claude /login), then try again.'
     if (e.kind === 'not_installed') return 'No coding agent was found. Install Claude Code, then try again.'
-    if (e.kind === 'timeout') return 'The agent took too long to answer, twice. Try again, or ask something narrower.'
+    if (e.kind === 'timeout') return 'Mango took too long to answer, twice. Try again, or ask something narrower.'
     if (e.kind === 'cancelled') return 'Stopped.'
   }
   return e instanceof Error ? e.message : 'Something went wrong.'
@@ -87,7 +87,7 @@ export class FinderChatService {
     const state = (await readJsonIfValid(chatFile(root, runId), ChatState)) ?? emptyChat()
     if (state.status === 'thinking' && !this.active.has(this.key(root, runId))) {
       state.status = 'failed'
-      state.error = 'The server stopped before the agent answered. Try again.'
+      state.error = 'The server stopped before Mango answered. Try again.'
       state.activity = []
       await writeJsonAtomic(chatFile(root, runId), state, ChatState)
     }
@@ -131,7 +131,7 @@ export class FinderChatService {
   }
 
   private assertIdle(root: string, runId: string) {
-    if (this.active.has(this.key(root, runId))) throw new HttpError(409, 'conflict', 'The agent is still answering. Wait for it, or stop it.')
+    if (this.active.has(this.key(root, runId))) throw new HttpError(409, 'conflict', 'Mango is still answering. Wait for it, or stop it.')
   }
 
   private async launch(root: string, meta: RunMeta, state: ChatState): Promise<ChatState> {
@@ -150,7 +150,7 @@ export class FinderChatService {
     const ctx = await readJsonIfValid(stageFile(root, meta.id, 'context'), HackathonContext)
     const nov = await readJsonIfValid(stageFile(root, meta.id, 'novelty'), NoveltyOutput)
     const fin = await readJsonIfValid(stageFile(root, meta.id, 'finalize'), FinalistsOutput)
-    if (!ctx || !nov || !fin) throw new Error("This run's results could not be read, so the agent has nothing to talk about.")
+    if (!ctx || !nov || !fin) throw new Error("This run's results could not be read, so Mango has nothing to talk about.")
     const crowd = new Map(nov.checks.map((c) => [c.candidateId, c.crowdedness]))
     const latest = state.messages.at(-1)!
     const history = state.messages.slice(0, -1).slice(-HISTORY_IN_PROMPT)
@@ -167,8 +167,8 @@ export class FinderChatService {
         oneLiner: f.oneLiner,
         who: f.who,
         whyUnsolved: f.whyUnsolved,
-        crowdedness: f.crowdedness,
-        hoursNeeded: f.feasibility.hoursNeeded,
+        crowdedness: crowd.get(f.candidateId) ?? null, // null: finished early, never checked
+        hoursNeeded: f.feasibility.hoursNeeded || null,
         demoGoldenPath: f.demoGoldenPath,
         risks: f.risks,
         noveltyNote: f.noveltyNote,
@@ -224,7 +224,7 @@ export class FinderChatService {
       if (e instanceof StructuredOutputError) await writeFile(join(runDir(root, meta.id), 'chat.raw.txt'), e.raw, 'utf8').catch(() => {})
       const cancelled = ctrl.signal.aborted || (e instanceof AgentCallError && e.kind === 'cancelled')
       state.status = 'failed'
-      state.error = cancelled ? 'Stopped before the agent answered.' : friendly(e)
+      state.error = cancelled ? 'Stopped before Mango answered.' : friendly(e)
     }
     state.activity = []
     await save()

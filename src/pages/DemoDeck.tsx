@@ -12,7 +12,7 @@ import { cn } from '../lib/cn'
 import { formatDuration, useTicker } from '../lib/finder-api'
 import { DeckBuilder } from './deck/DeckBuilder'
 
-const DESCRIPTION = 'The pitch deck and demo script, drafted from your blueprint: what is on screen, what you say, and how long each part takes.'
+const DESCRIPTION = 'A pitch deck and demo script written to fit your time limit, using numbers from your evidence.'
 
 /** Deck: the agent drafts the deck from the blueprint, then it is yours to edit, present and export. */
 export default function DemoDeck() {
@@ -100,7 +100,7 @@ function StartPanel({ onStart }: { onStart: () => Promise<void> }) {
       <div className="px-3.5 pt-3.5">
         <p className="label">next step</p>
         <h3 className="mt-1.5 text-lg font-bold tracking-tight text-balance">Turn the blueprint into a pitch.</h3>
-        <p className="mt-1.5 text-sm text-fg-2">Your agent writes the deck around the live demo. It only uses numbers that are in your evidence.</p>
+        <p className="mt-1.5 text-sm text-fg-2">Mango writes the slides and the script around your live demo. Then you edit every word.</p>
         <ul className="mt-4 border-t border-line">
           {OUTPUTS.map((o) => (
             <li key={o.title} className="flex items-baseline justify-between gap-3 border-b border-line py-2">
@@ -132,7 +132,7 @@ function Drafting({ state, onCancel }: { state: DeckState; onCancel: () => Promi
           <LoaderCircle size={12} strokeWidth={2} className={cn('animate-spin text-brand')} aria-hidden /> drafting the deck
         </p>
         <p className="mt-1 text-xl font-bold tracking-tight">{formatDuration(now - Date.parse(state.startedAt))}</p>
-        <p className="mt-2 max-w-[52ch] text-sm text-fg-2">Your agent is writing the slides and the demo script from the blueprint. Your saved deck, if you have one, stays until this finishes.</p>
+        <p className="mt-2 max-w-[52ch] text-sm text-fg-2">Mango is writing the slides and the demo script from the blueprint. Your saved deck, if you have one, stays until this finishes.</p>
       </div>
       <Button
         size="sm"

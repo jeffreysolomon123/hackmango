@@ -29,7 +29,7 @@ function nextAction(p: Progress, productName: string | null): NextAction {
       return {
         step: 'Idea',
         title: 'Find a problem worth building',
-        body: 'Get one recommended problem and two alternatives, each backed by real complaints, sponsor gaps and past projects.',
+        body: 'Get a top pick and alternatives, each backed by evidence and checked against existing projects.',
         cta: 'Find a problem',
         to: '/finder',
       }
@@ -37,7 +37,7 @@ function nextAction(p: Progress, productName: string | null): NextAction {
       return {
         step: 'Plan',
         title: 'Turn your problem into a plan',
-        body: 'Draft the blueprint: how you win, what you build and what you skip, split into tasks for your coding agent.',
+        body: 'Draft the blueprint: how you win, what you build and what you skip, split into tasks for Mango to build.',
         cta: 'Draft the blueprint',
         to: '/blueprint',
       }
@@ -45,23 +45,31 @@ function nextAction(p: Progress, productName: string | null): NextAction {
       return build === 'running'
         ? {
             step: 'Build',
-            title: `Your agent is building ${productName ?? 'your project'}`,
+            title: `Mango is building ${productName ?? 'your project'}`,
             body: 'Watch it work through the plan, task by task, and leave it notes as it goes.',
             cta: 'Watch the build',
             to: '/build',
           }
+        : build === 'review'
+          ? {
+              step: 'Build',
+              title: 'A milestone is ready for your review',
+              body: `Try ${productName ?? 'your project'} as it is so far, ask for changes, then let Mango carry on.`,
+              cta: 'Review it',
+              to: '/build',
+            }
         : build
           ? {
               step: 'Build',
               title: 'Resume the build',
-              body: `${productName ?? 'Your project'} is part way built. Resume and your agent carries on from the next task.`,
+              body: `${productName ?? 'Your project'} is part way built. Resume and Mango carries on from the next task.`,
               cta: 'Resume',
               to: '/build',
             }
           : {
               step: 'Build',
               title: `Build ${productName ?? 'your project'}`,
-              body: 'Your coding agent builds it from the blueprint, one task at a time, in your project folder.',
+              body: 'Mango builds it from the blueprint, one task at a time, in your project folder.',
               cta: 'Start building',
               to: '/build',
             }
@@ -176,7 +184,7 @@ function Welcome({ onOpen }: { onOpen: () => void }) {
     <OverviewFrame>
       <section className="card flex flex-col items-start p-8">
         <Mark size={36} />
-        <h1 className="mt-5 text-xl font-bold tracking-tight">Start a project</h1>
+        <h1 className="mt-5 text-xl font-bold tracking-tight">Go from hackathon rules to a finished pitch</h1>
         <p className="mt-2 max-w-[52ch] text-sm text-fg-2">
           Open the folder you are building your hackathon project in. HackMango keeps everything for it there, from the hackathon rules to the deck.
         </p>

@@ -206,7 +206,7 @@ export class DeckService {
       state.message = cancelled
         ? 'Stopped.'
         : e instanceof StructuredOutputError
-          ? 'The agent’s answer did not match the deck format, even after a repair attempt. Try again.'
+          ? 'Mango’s answer did not match the deck format, even after a repair attempt. Try again.'
           : friendly(e)
     }
     state.finishedAt = now()

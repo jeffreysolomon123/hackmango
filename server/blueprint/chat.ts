@@ -99,7 +99,7 @@ export class BlueprintChatService {
     const state = (await readJsonIfValid(this.file(c), BlueprintChatState)) ?? emptyBlueprintChat()
     if (state.status === 'thinking' && !this.active.has(this.key(c))) {
       state.status = 'failed'
-      state.error = 'The server stopped before the agent answered. Try again.'
+      state.error = 'The server stopped before Mango answered. Try again.'
       state.activity = []
       await this.write(c, state)
     }
@@ -191,7 +191,7 @@ export class BlueprintChatService {
   }
 
   private assertIdle(c: Ctx) {
-    if (this.active.has(this.key(c))) throw new HttpError(409, 'conflict', 'The agent is still answering. Wait for it, or stop it.')
+    if (this.active.has(this.key(c))) throw new HttpError(409, 'conflict', 'Mango is still answering. Wait for it, or stop it.')
   }
 
   private async launch(c: Ctx, state: BlueprintChatState): Promise<BlueprintChatResponse> {
@@ -257,7 +257,7 @@ export class BlueprintChatService {
       if (e instanceof StructuredOutputError) await writeFile(join(c.dir, 'chat.raw.txt'), e.raw, 'utf8').catch(() => {})
       const cancelled = ctrl.signal.aborted || (e instanceof AgentCallError && e.kind === 'cancelled')
       state.status = 'failed'
-      state.error = cancelled ? 'Stopped before the agent answered.' : e instanceof HttpError ? e.message : friendly(e)
+      state.error = cancelled ? 'Stopped before Mango answered.' : e instanceof HttpError ? e.message : friendly(e)
     }
     state.activity = []
     await save()

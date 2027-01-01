@@ -62,7 +62,7 @@ function Editor({ file }: { file: ViewFile | null }) {
       <div className="grid min-h-0 flex-1 place-items-center px-6 text-center">
         <div>
           <FileCode2 size={20} strokeWidth={1.5} className="mx-auto text-fg-3" aria-hidden />
-          <p className="mt-2 text-sm text-fg-3">Files open here as the agent writes them.</p>
+          <p className="mt-2 text-sm text-fg-3">Files open here as Mango writes them.</p>
         </div>
       </div>
     )
@@ -141,7 +141,7 @@ function TerminalPane({ view, running, project }: { view: View; running: boolean
         <span className="ml-auto min-w-0 truncate font-mono">~/{project}</span>
       </p>
       <div ref={box} className="min-h-0 flex-1 overflow-auto px-3 py-2 font-mono text-xs leading-5" aria-live="off">
-        {view.term.length === 0 && <p className="text-fg-3">Commands the agent runs show up here.</p>}
+        {view.term.length === 0 && <p className="text-fg-3">Commands Mango runs show up here.</p>}
         {view.term.map((l, n) =>
           l.kind === 'cmd' ? (
             <p key={n} className="mt-1 whitespace-pre text-fg first:mt-0">

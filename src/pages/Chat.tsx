@@ -350,6 +350,7 @@ export function ChatPanel() {
                 {projectName ? `What do you want to know about ${projectName}?` : 'What are we building today?'}
               </h1>
               <p className="mt-2 max-w-[48ch] text-[15px] text-fg-2">
+                {!progress.hackathon && !projectName && "Share your hackathon and Mango will help you find an idea, plan it and build it. "}
                 Mango reads your project folder. Change the access below to let it edit files or run commands.
               </p>
               <div className="mt-8 grid w-full grid-cols-1 gap-3 sm:grid-cols-3">
@@ -442,7 +443,7 @@ export function ChatPanel() {
               </button>
             </div>
           </div>
-          {access === 'full' && <p className="mt-2 px-1 text-xs text-warn">Full access: the agent edits files and runs commands without asking.</p>}
+          {access === 'full' && <p className="mt-2 px-1 text-xs text-warn">Full access: Mango edits files and runs commands without asking.</p>}
         </form>
       </div>
     </div>

@@ -100,7 +100,7 @@ function FinderView() {
   const header = (
     <PageHeader
       title="Idea"
-      description="One recommended problem and two alternatives, each backed by real evidence and checked for novelty."
+      description="Find an idea that holds up: backed by real evidence, checked against what already exists, and judged head to head."
       actions={
         folder &&
         runs &&
@@ -229,6 +229,8 @@ function RunBody({
 }) {
   const { agent } = useShell()
   const cancel = () => onAct(() => finderApi.cancel(run.id))
+  const finish = () => onAct(() => finderApi.finish(run.id))
+  const hasEvidence = Object.entries(outputs).some(([k, v]) => k.startsWith('03-lens-') && !!(v as { items?: unknown[] } | null)?.items?.length)
 
   if (run.status === 'created')
     return (
@@ -275,7 +277,7 @@ function RunBody({
             }
           />
         </div>
-        <RunView run={run} events={events} onCancel={cancel} />
+        <RunView run={run} events={events} onCancel={cancel} onFinish={finish} />
       </>
     )
 
@@ -303,6 +305,11 @@ function RunBody({
                 <Button size="sm" variant="primary" icon={RotateCcw} onClick={() => onAct(() => finderApi.resume(run.id))}>
                   {run.status === 'failed' ? 'Retry stage' : 'Resume'}
                 </Button>
+                {hasEvidence && (
+                  <Button size="sm" onClick={finish}>
+                    Show results so far
+                  </Button>
+                )}
                 <Button size="sm" variant="ghost" onClick={onRestart}>
                   Restart
                 </Button>
@@ -313,7 +320,7 @@ function RunBody({
           </Callout>
         </div>
       )}
-      <RunView run={run} events={events} onCancel={cancel} />
+      <RunView run={run} events={events} onCancel={cancel} onFinish={finish} />
     </>
   )
 }

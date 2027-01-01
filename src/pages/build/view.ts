@@ -8,8 +8,11 @@ import type { BuildCheck, BuildEvent, BuildStatus } from '../../../shared/build/
 export type FeedItem =
   | { id: number; kind: 'milestone'; code: string; name: string; goal: string }
   | { id: number; kind: 'task'; code: string; title: string; hours: number }
+  | { id: number; kind: 'change'; code: string; text: string }
   | { id: number; kind: 'say'; text: string; shown: number }
-  | { id: number; kind: 'user'; text: string }
+  /** `ask` is null for notes from before messages were answered. */
+  | { id: number; kind: 'user'; ask: string | null; text: string }
+  | { id: number; kind: 'reply'; ask: string; text: string; change: string | null }
   | { id: number; kind: 'tool'; tool: string; target: string; meta: string; running: boolean; error: boolean; output: string[]; file: string | null }
   | { id: number; kind: 'result'; code: string; status: 'done' | 'blocked' | 'failed'; summary: string }
   | { id: number; kind: 'check'; check: BuildCheck }
@@ -86,8 +89,21 @@ function applyEvents(v: View, events: BuildEvent[], milestones: Milestone[], ins
         push({ kind: 'say', text: e.text, shown: instant ? e.text.length : 0 })
         if (!instant) n.typing = true
         break
+      case 'change_start':
+        push({ kind: 'change', code: e.id, text: e.text })
+        break
+      case 'change_end':
+        push({ kind: 'result', code: 'Change', status: e.status, summary: e.summary })
+        for (const check of e.checks) push({ kind: 'check', check })
+        break
       case 'note':
-        push({ kind: 'user', text: e.text })
+        push({ kind: 'user', ask: null, text: e.text })
+        break
+      case 'ask':
+        push({ kind: 'user', ask: e.id, text: e.text })
+        break
+      case 'reply':
+        push({ kind: 'reply', ask: e.id, text: e.text, change: e.change })
         break
       case 'tool': {
         const file = e.tool === 'Write' || e.tool === 'Edit' ? e.target : null
@@ -188,12 +204,62 @@ export function reduceView(v: View, a: ViewAction): View {
   }
 }
 
+/** The coding agent's latest line: the conversation runs next to its work. */
+const lastWork = (v: View) => v.feed.findLast((x) => x.kind !== 'user' && x.kind !== 'reply')
+
 /** What the agent is doing right now, for the status line under the feed. */
 export function activityOf(v: View): string {
-  const last = v.feed.at(-1)
+  const last = lastWork(v)
   if (last?.kind === 'tool' && last.running) {
     const verb = ({ Read: 'Reading', Write: 'Writing', Edit: 'Editing', Bash: 'Running', Grep: 'Searching for', Glob: 'Listing', WebSearch: 'Searching the web for', WebFetch: 'Reading' } as Record<string, string>)[last.tool]
     return `${verb ?? last.tool} ${last.target}`.trim()
   }
   return 'Thinking'
+}
+
+/** The same for the Progress view, without commands or file names. */
+export function plainActivity(v: View): string {
+  const last = lastWork(v)
+  if (last?.kind !== 'tool' || !last.running) return 'Working out the next move'
+  switch (last.tool) {
+    case 'Write':
+    case 'Edit':
+      return 'Writing code'
+    case 'Bash':
+      if (/\b(npm|pnpm|yarn|bun|pip|uv)\s+(i|ci|install|add|sync)\b/.test(last.target)) return 'Installing what it needs'
+      if (/test|jest|pytest/.test(last.target)) return 'Testing that it works'
+      return 'Running and checking it'
+    case 'WebSearch':
+    case 'WebFetch':
+      return 'Looking something up online'
+    default:
+      return 'Reading the project'
+  }
+}
+
+/** What the agent said this task or change is about: its first message after the latest start. */
+export function introOf(v: View, code: string): string | null {
+  const at = v.feed.findLastIndex((x) => (x.kind === 'task' || x.kind === 'change') && x.code === code)
+  if (at < 0) return null
+  const say = v.feed.slice(at + 1).find((x) => x.kind === 'say')
+  return say?.kind === 'say' ? say.text : null
+}
+
+/** The user has said something: the Progress view becomes a conversation, newest at the bottom. */
+export const isChatting = (v: View) => v.feed.some((x) => (x.kind === 'user' && x.ask) || x.kind === 'change')
+
+/** What a run of tool calls amounted to, in plain words: "Looked through the project · changed 2 files". */
+export function plainTools(items: FeedItem[]): string {
+  const tools = items.filter((x) => x.kind === 'tool')
+  const files = new Set(tools.flatMap((x) => (x.file ? [x.file] : []))).size
+  const commands = tools.filter((x) => x.tool === 'Bash').length
+  const n = (k: number, word: string) => `${k} ${word}${k === 1 ? '' : 's'}`
+  const parts = [
+    tools.some((x) => ['Read', 'Grep', 'Glob'].includes(x.tool)) && 'looked through the project',
+    tools.some((x) => x.tool.startsWith('Web')) && 'looked something up online',
+    files > 0 && `changed ${n(files, 'file')}`,
+    commands > 0 && `ran ${n(commands, 'command')}`,
+  ].filter((x): x is string => !!x)
+  const text = parts.join(' · ')
+  return text.charAt(0).toUpperCase() + text.slice(1)
 }

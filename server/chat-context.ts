@@ -28,7 +28,7 @@ Home
 - "Discuss" (bottom right) opens a chat about the plan. Changes it suggests are drafted as edits you can apply, and undo.
 
 4. Build
-- Your coding agent builds the project from the plan, one task at a time, in the project folder. Start, pause or resume it, and leave it notes as it works.
+- Your coding agent builds the project from the plan, one task at a time, in the project folder. It shows progress in plain words (the Live log has every command). After each milestone it stops for a review: start the app to try it, ask for changes, then continue. Start, pause or resume it, and type in the message box while it works: questions are answered straight away, and changes or fixes are made by the coding agent: after the current step while building, or right away at a review and once the build is finished.
 - The Plan and Code buttons show the task list and the code beside the live feed.
 
 5. Deck

@@ -155,6 +155,7 @@ export function validRunMeta(): RunMeta {
     agentCalls: 0,
     ownerId: null,
     contextConfirmed: false,
+  finishEarly: false,
     message: null,
     reason: null,
   }

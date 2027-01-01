@@ -33,6 +33,7 @@ describe('buildClaudeArgs', () => {
       '--model', 'sonnet',
       '--tools', 'WebSearch,WebFetch,Read',
       '--allowedTools', 'WebSearch,WebFetch,Read',
+      '--strict-mcp-config',
       '--permission-mode', 'dontAsk',
       '--no-session-persistence',
     ])

@@ -29,8 +29,8 @@ export function ProblemBrief({ selected, showEvidence = true }: { selected: Sele
             <dd>{f.demoGoldenPath}</dd>
             <dt className="text-fg-3">Effort</dt>
             <dd>
-              about {f.feasibility.hoursNeeded}h of your {selected.profile.hoursAvailable}h
-              <span className="text-fg-3"> · {f.feasibility.notes}</span>
+              {f.feasibility.hoursNeeded > 0 && `about ${f.feasibility.hoursNeeded}h of your ${selected.profile.hoursAvailable}h · `}
+              <span className="text-fg-3">{f.feasibility.notes}</span>
             </dd>
           </>
         )}

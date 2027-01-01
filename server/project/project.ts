@@ -1,8 +1,9 @@
 // The currently open project folder. The server owns this; the client asks for it.
-// Projects must be directories inside the user's home folder (spec §7).
+// The browser may open directories inside the user's home folder (spec §7), and folders
+// elsewhere that the `hackmango` command opened before.
 
 import { readdir, realpath, stat } from 'node:fs/promises'
-import { basename, dirname, join } from 'node:path'
+import { basename, dirname, join, resolve } from 'node:path'
 import type { ConfigStore } from '../config.ts'
 import { migrateProjectDir, recoverInterrupted } from '../storage/runs.ts'
 import { isInside, PathError, resolveInside } from './paths.ts'
@@ -28,8 +29,8 @@ export class ProjectState {
   }
 
   /** Validates and opens a folder, then marks orphaned runs in it as interrupted. */
-  async open(input: string): Promise<ProjectInfo & { interruptedRuns: string[] }> {
-    const path = await resolveInside(this.homeDir, input)
+  async open(input: string, opts: { fromTerminal?: boolean } = {}): Promise<ProjectInfo & { interruptedRuns: string[] }> {
+    const path = opts.fromTerminal ? await realFolder(input) : ((await this.recentFolder(input)) ?? (await resolveInside(this.homeDir, input)))
     let isDir = false
     try {
       isDir = (await stat(path)).isDirectory()
@@ -48,6 +49,17 @@ export class ProjectState {
     return { ...this.current, interruptedRuns }
   }
 
+  /**
+   * A recent project may be reopened wherever it is: only the terminal can have put a
+   * folder outside home on that list. It must still be that folder, not a link elsewhere.
+   */
+  private async recentFolder(input: string): Promise<string | null> {
+    const { recentProjects } = await this.config.read()
+    if (!recentProjects.some((r) => r.path === input)) return null
+    const real = await realFolder(input)
+    return real === input ? real : null
+  }
+
   /** On server start: reopen the last project if it is still valid. */
   async restoreLast() {
     const { lastProject } = await this.config.read()
@@ -57,6 +69,14 @@ export class ProjectState {
     } catch {
       return null
     }
+  }
+}
+
+async function realFolder(input: string): Promise<string> {
+  try {
+    return await realpath(resolve(input))
+  } catch {
+    throw new PathError(`Not a folder: ${input}`)
   }
 }
 

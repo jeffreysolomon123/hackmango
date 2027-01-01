@@ -2,10 +2,10 @@
 // Variables are {{name}}; every prompt starts with preamble.md.
 
 import { readFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join } from 'node:path'
+import { assetDir } from '../assets.ts'
 
-export const PROMPTS_DIR = join(dirname(fileURLToPath(import.meta.url)), 'prompts')
+export const PROMPTS_DIR = assetDir('finder/prompts')
 
 export type PromptName =
   | 'context'

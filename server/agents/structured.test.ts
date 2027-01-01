@@ -50,6 +50,21 @@ describe('runStructured', () => {
     expect(adapter.calls[1].prompt).toMatch(/answer: /)
   })
 
+  it('a repair of a full answer gets no tools, so it cannot repeat the research', async () => {
+    const { runner, adapter } = setup(['ok'])
+    const long = 'finding '.repeat(100)
+    const call = runner.call.bind(runner)
+    let first = true
+    runner.call = async (o, on) => {
+      const r = await call(o, on)
+      if (!first) return r
+      first = false
+      return { ...r, text: long }
+    }
+    await runStructured({ ...opts(runner), allowedTools: ['WebSearch'] })
+    expect(adapter.calls.map((c) => c.allowedTools)).toEqual([['WebSearch'], []])
+  })
+
   it('fails after the second bad answer and keeps both raw outputs', async () => {
     const { runner } = setup(['no-block', 'invalid-schema'])
     const err = await runStructured(opts(runner)).catch((e) => e)

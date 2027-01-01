@@ -83,6 +83,7 @@ export async function createRun(
     agentCalls: 0,
     ownerId: null,
     contextConfirmed: false,
+    finishEarly: false,
     message: null,
     reason: null,
   }

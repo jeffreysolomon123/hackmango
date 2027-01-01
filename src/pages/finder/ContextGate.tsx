@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { AlertTriangle, Check, Plus, Trash2 } from 'lucide-react'
 import { HackathonContext } from '../../../shared/finder/schemas'
-import { Button, Callout, Field, Input, ScoreBar, SectionTitle, Textarea } from '../../components/ui'
+import { Button, Callout, DateTimeInput, Field, Input, ScoreBar, SectionTitle, Textarea } from '../../components/ui'
 import { errorMessage } from '../../lib/api'
 import { cn } from '../../lib/cn'
 import { finderApi } from '../../lib/finder-api'
@@ -42,7 +42,7 @@ export function ContextGate({ runId, parsed, onConfirmed, onCancel }: { runId: s
       <div className="min-w-0">
         <h2 className="text-xl font-bold tracking-tight">Check the hackathon details</h2>
         <p className="mt-2 max-w-[60ch] text-base text-fg-2">
-          This is what your agent read from the page. Fix anything wrong: every later step scores problems against it.
+          This is what Mango read from the page. Fix anything wrong: every later step scores problems against it.
           Nothing else runs until you continue.
         </p>
 
@@ -50,8 +50,8 @@ export function ContextGate({ runId, parsed, onConfirmed, onCancel }: { runId: s
           <Field label="Name">{(id) => <Input id={id} value={ctx.name} onChange={(e) => set('name', e.target.value)} className={warn(isMissing(miss, 'name'))} />}</Field>
           <Field label="Platform">{(id) => <Input id={id} value={ctx.platform ?? ''} placeholder="devpost, devfolio…" onChange={(e) => set('platform', e.target.value || null)} />}</Field>
           <Field label="Theme">{(id) => <Input id={id} value={ctx.theme ?? ''} onChange={(e) => set('theme', e.target.value || null)} className={warn(isMissing(miss, 'theme'))} />}</Field>
-          <Field label="Deadline" hint="ISO date and time if you know it.">
-            {(id) => <Input id={id} value={ctx.deadline ?? ''} placeholder="2026-11-30T14:00:00Z" onChange={(e) => set('deadline', e.target.value || null)} className={warn(isMissing(miss, 'deadline'))} />}
+          <Field label="Deadline">
+            {(id) => <DateTimeInput id={id} value={ctx.deadline} onChange={(v) => set('deadline', v)} className={warn(isMissing(miss, 'deadline'))} />}
           </Field>
           <Field label="Team limits">{(id) => <Input id={id} value={ctx.teamLimits ?? ''} onChange={(e) => set('teamLimits', e.target.value || null)} className={warn(isMissing(miss, 'team'))} />}</Field>
           <Field label="URL">{(id) => <Input id={id} mono value={ctx.url ?? ''} onChange={(e) => set('url', e.target.value || null)} />}</Field>

@@ -80,13 +80,13 @@ hackmango [folder] [options]
 | `<project>/BLUEPRINT.md` | The plan, for you and your agent. |
 | `~/.hackmango/config.json` | App settings: recent projects, the agent and its models. |
 
-HackMango has no server of its own. It runs on `127.0.0.1` and only accepts requests from your machine; your agent talks to its own service as it normally would. Project folders must be inside your home folder.
+HackMango has no server of its own. It runs on `127.0.0.1` and only accepts requests from your machine; your agent talks to its own service as it normally would. In the browser you can pick folders inside your home folder; to use one anywhere else, run `hackmango` in it.
 
 ## Troubleshooting
 
 - **"No coding agent found"**: install one and log in once by running it in a terminal (`claude` or `codex`). Or try `hackmango --mock`.
 - **The agent is installed but not logged in**: run it once in a terminal to log in, then start HackMango again.
-- **Your project is on another drive or outside your home folder**: HackMango only opens folders inside your home folder; move the project there.
+- **Your project is on another drive or outside your home folder**: run `hackmango` in that folder. The browser's folder picker only reaches folders inside your home folder, plus recent projects.
 - **A port is in use**: HackMango moves to the next free port, or pass `--port <n>`.
 
 ## Development

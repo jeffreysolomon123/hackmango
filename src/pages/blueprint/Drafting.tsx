@@ -37,8 +37,8 @@ export function StartPanel({ onStart, hours }: { onStart: () => Promise<void>; h
     <div className="rounded-lg border border-line bg-surface-1 p-1.5 shadow-hi">
       <div className="px-3.5 pt-3.5">
         <p className="label">next step</p>
-        <h3 className="mt-1.5 text-lg font-bold tracking-tight text-balance">Turn this problem into a build plan.</h3>
-        <p className="mt-1.5 text-sm text-fg-2">Your agent works out how you win, then splits your {hours} hours into milestones and tasks.</p>
+        <h3 className="mt-1.5 text-lg font-bold tracking-tight text-balance">Get a plan sized to your {hours} hours.</h3>
+        <p className="mt-1.5 text-sm text-fg-2">Mango works out how to score on the judging criteria, then splits the work into milestones and tasks.</p>
         <ul className="mt-4 border-t border-line">
           {OUTPUTS.map((o) => (
             <li key={o.title} className="flex items-baseline justify-between gap-3 border-b border-line py-2">
@@ -141,7 +141,7 @@ export function DraftingView({ state, onCancel }: { state: BlueprintState; onCan
           <span id="bp-feed-h">Activity</span>
         </SectionTitle>
         <ol className="max-h-60 overflow-y-auto border-t border-line py-2" aria-live="polite">
-          {state.activity.length === 0 && <li className="py-1 text-sm text-fg-3">{live ? 'Your agent is reading the problem and its evidence.' : 'No activity recorded.'}</li>}
+          {state.activity.length === 0 && <li className="py-1 text-sm text-fg-3">{live ? 'Mango is reading the problem and its evidence.' : 'No activity recorded.'}</li>}
           {state.activity.map((a, i) => (
             <li key={i} className="grid grid-cols-[64px_minmax(0,1fr)] gap-x-3 py-0.5 text-sm">
               <span className="font-mono text-xs leading-5 text-fg-3">{new Date(a.at).toLocaleTimeString('en-GB')}</span>

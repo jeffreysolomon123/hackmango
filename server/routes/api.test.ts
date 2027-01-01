@@ -1,7 +1,8 @@
-import { mkdir } from 'node:fs/promises'
+import { mkdir, realpath } from 'node:fs/promises'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { validCreateRun } from '../../shared/finder/schemas.fixtures.ts'
+import { terminalToken, TERMINAL_TOKEN_HEADER } from '../project/terminal-token.ts'
 import { EventLog } from '../storage/events.ts'
 import { eventsFile } from '../storage/runs.ts'
 import { readSse, startServer, tempDir } from '../test-utils.ts'
@@ -38,6 +39,26 @@ describe('project API', () => {
     const empty = await s.call('POST', '/api/project/open', { path: '' })
     expect(empty.status).toBe(400)
     expect(empty.body.error.code).toBe('validation')
+  })
+
+  it('opens a folder outside home for the terminal only, and then from recent projects', async () => {
+    const s = await startServer()
+    const elsewhere = await realpath(await tempDir('hackmango-outside-'))
+    const open = (path: string, token?: string) =>
+      s.call('POST', '/api/project/open', { path }, token === undefined ? {} : { [TERMINAL_TOKEN_HEADER]: token })
+    expect((await open(elsewhere, 'guess')).status).toBe(403) // no token file yet
+    const token = await terminalToken(s.config.dir)
+    expect((await open(elsewhere, 'guess')).status).toBe(403)
+    expect((await open(elsewhere)).status).toBe(403)
+
+    const opened = await open(elsewhere, token)
+    expect(opened.status).toBe(200)
+    expect(opened.body.project.path).toBe(elsewhere)
+    expect((await open(join(elsewhere, 'nope'), token)).status).toBe(403)
+
+    expect((await open(elsewhere)).status).toBe(200) // now a recent project
+    await mkdir(join(elsewhere, 'sub'))
+    expect((await open(join(elsewhere, 'sub'))).status).toBe(403) // but not what is inside it
   })
 
   it('lists directories only, inside home, and refuses to leave it', async () => {
