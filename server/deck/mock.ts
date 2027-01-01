@@ -56,13 +56,13 @@ const chat: MockResponder = ({ prompt }) => {
   const msg = /<latest_message>\s*([\s\S]*?)\s*<\/latest_message>/.exec(prompt)?.[1]?.trim() ?? ''
   const current = block<PromptDeck>(prompt, 'current_deck')
   if (/^(why|what|how|is|are|can|could|should|does|do)\b/i.test(msg) || !current)
-    return { reply: 'The deck leads with the problem and spends most of its time on the live demo, which is where judges decide. Ask me to change anything and I will draft it.', edit: null }
+    return { reply: 'The deck leads with the problem and spends most of its time on the live demo, which is where judges decide. Ask me to change anything and I will do it.', edit: null }
   if (/theme|colou?r|light/i.test(msg))
-    return { reply: 'Switched to a light theme. Apply it to see.', edit: { summary: 'Use the Paper theme', changes: ['Theme: Paper'], title: null, limitSec: null, theme: 'paper', slides: null } }
+    return { reply: 'Switched to a light theme.', edit: { summary: 'Use the Paper theme', changes: ['Theme: Paper'], title: null, limitSec: null, theme: 'paper', slides: null } }
   const [first, ...rest] = current.slides
   const heading = first.texts[0]
   return {
-    reply: 'Here is a sharper opening, plus a slide for it at the end.',
+    reply: 'I sharpened the opening and added a closing ask at the end.',
     edit: {
       summary: 'Sharper opening and a new closing ask',
       changes: ['Reworded the title slide', 'Added a closing ask'],

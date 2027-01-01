@@ -22,7 +22,7 @@ export default function Blueprint() {
       {!done && (
         <PageHeader
           title="Plan"
-          description="Turns the problem you chose into a ready-to-build plan: how you win, what you build and what you skip, split into tasks for your coding agent."
+          description="A plan sized to your hours and aimed at the judging criteria: what to build, what to skip, and why it can win."
         />
       )}
       {!selected ? (

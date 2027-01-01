@@ -1,7 +1,8 @@
-// The deck's floating chat: ask for feedback or any change. The agent drafts edits as
-// cards; applying one changes the deck in the editor (an undo step like any other).
+// The deck's floating chat: ask for feedback or any change. An edit that
+// arrives while the editor is open is applied straight away (an undo step like any
+// other) and shown as a card with Undo; one that arrived while it was closed waits for a click.
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Check, Undo2, Wand2 } from 'lucide-react'
 import type { DeckChatMessage, DeckChatState, DeckEdit } from '../../../shared/deck/chat'
 import { FloatingChat } from '../../components/chat/FloatingChat'
@@ -19,12 +20,11 @@ const STARTERS = [
 ]
 
 function EditCard({ e, canUndo, busy, onApply, onUndo }: { e: DeckEdit; canUndo: boolean; busy: boolean; onApply: () => void; onUndo: () => void }) {
-  const applied = !!e.appliedAt
+  const applied = !!e.appliedAt || canUndo
   return (
     <div className="card mt-3 p-3.5">
       <p className="flex items-center gap-2 text-xs text-fg-3">
-        <Wand2 size={12} strokeWidth={1.75} aria-hidden /> proposed change
-        {applied && <span className="ml-auto font-medium text-ok">applied</span>}
+        <Wand2 size={12} strokeWidth={1.75} aria-hidden /> {applied ? 'changed in your deck' : 'not in your deck'}
       </p>
       <p className="mt-1 text-sm font-bold tracking-tight">{e.summary}</p>
       <ul className="mt-2 flex flex-col gap-1 border-t border-line pt-2 text-sm text-fg-2">
@@ -60,11 +60,14 @@ function EditCard({ e, canUndo, busy, onApply, onUndo }: { e: DeckEdit; canUndo:
 }
 
 export function DeckChat({
+  slideId,
   onApply,
   onUndo,
   canUndo,
   flush,
 }: {
+  /** The slide open in the editor. */
+  slideId: string
   /** Applies the edit to the editor's deck. */
   onApply: (e: DeckEdit) => void
   /** Puts the deck back as it was before this edit (this session only). */
@@ -77,25 +80,48 @@ export function DeckChat({
   const [error, setError] = useState('')
   const [busyId, setBusyId] = useState<string | null>(null)
 
+  const applyRef = useRef(onApply)
+  useEffect(() => {
+    applyRef.current = onApply
+  })
+  /** An answer is on its way, so the edit it brings is new: apply it. Older edits are never applied by themselves. */
+  const waiting = useRef(false)
+  const handled = useRef(new Set<string>())
+
+  /** Takes the chat from the server, and applies the edit in an answer we were waiting for. */
+  const receive = useCallback(async (next: DeckChatState) => {
+    setChat(next)
+    if (next.status === 'thinking') {
+      waiting.current = true
+      return
+    }
+    const edit = waiting.current && next.status === 'idle' ? next.messages.at(-1)?.edit : null
+    waiting.current = false
+    if (!edit || edit.appliedAt || handled.current.has(edit.id)) return
+    handled.current.add(edit.id)
+    applyRef.current(edit)
+    setChat((await deckChatApi.mark(edit.id, true)).chat)
+  }, [])
+
   const load = useCallback(async () => {
     try {
-      setChat((await deckChatApi.get()).chat)
+      await receive((await deckChatApi.get()).chat)
       setError('')
     } catch (e) {
       setError(errorMessage(e))
     }
-  }, [])
+  }, [receive])
 
   useEffect(() => {
     let closed = false
     deckChatApi
       .get()
-      .then((r) => !closed && setChat(r.chat))
+      .then((r) => (closed ? undefined : receive(r.chat)))
       .catch((e) => !closed && setError(errorMessage(e)))
     return () => {
       closed = true
     }
-  }, [])
+  }, [receive])
 
   const thinking = chat?.status === 'thinking'
   useEffect(() => {
@@ -106,7 +132,7 @@ export function DeckChat({
 
   const act = async (call: () => Promise<{ chat: DeckChatState }>) => {
     try {
-      setChat((await call()).chat)
+      await receive((await call()).chat)
       setError('')
       return true
     } catch (e) {
@@ -125,16 +151,16 @@ export function DeckChat({
 
   return (
     <FloatingChat<DeckChatMessage>
-      title="Deck coach"
-      meta="Ask for feedback or any change: wording, order, new slides, timing, the look. Changes are drafted for you to apply."
-      fabLabel="Ask the coach"
+      title="Deck chat"
+      meta="Ask for feedback or any change: wording, order, new slides, timing, the look. Changes are made in your deck straight away, and you can undo them."
+      fabLabel="Chat"
       fabAria="Chat about the deck or change it"
       starters={STARTERS}
       placeholder="Ask, or say what to change"
       chat={chat}
       error={error}
       beforeSend={flush}
-      onSend={(t) => act(() => deckChatApi.send(t))}
+      onSend={(t) => act(() => deckChatApi.send(t, slideId))}
       onRetry={() => void act(deckChatApi.retry)}
       onCancel={() => void act(deckChatApi.cancel)}
       onClear={() => void act(deckChatApi.clear)}

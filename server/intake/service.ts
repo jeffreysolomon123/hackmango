@@ -33,12 +33,12 @@ const files = (root: string) => ({
 })
 
 function friendly(e: unknown): string {
-  if (e instanceof StructuredOutputError) return 'The agent read the page but its answer did not match the expected format, even after a repair attempt. Try again, or paste the page text instead.'
+  if (e instanceof StructuredOutputError) return 'Mango read the page but its answer did not match the expected format, even after a repair attempt. Try again, or paste the page text instead.'
   if (e instanceof AgentCallError) {
     if (e.kind === 'quota') return 'Your agent hit its usage limit. Wait for it to reset, then parse again.'
     if (e.kind === 'auth') return 'Your agent is not logged in. Log in (claude /login), then parse again.'
     if (e.kind === 'not_installed') return 'No coding agent was found. Install Claude Code, then parse again.'
-    if (e.kind === 'timeout') return 'The agent took too long to read the page, twice. Try again, or paste the page text instead.'
+    if (e.kind === 'timeout') return 'Mango took too long to read the page, twice. Try again, or paste the page text instead.'
     if (e.kind === 'cancelled') return 'Stopped.'
   }
   return e instanceof Error ? e.message : 'Something went wrong.'

@@ -6,6 +6,7 @@ import { OpenProjectRequest, SelectedProblem } from '../../shared/finder/schemas
 import type { ConfigStore } from '../config.ts'
 import { HttpError } from '../http.ts'
 import { listDirectories, type ProjectState } from '../project/project.ts'
+import { isTerminalToken, TERMINAL_TOKEN_HEADER } from '../project/terminal-token.ts'
 import { readJsonIfValid } from '../storage/atomic.ts'
 import { hackmangoDir } from '../storage/runs.ts'
 
@@ -19,7 +20,9 @@ export function projectRoutes(project: ProjectState, config: ConfigStore) {
 
   r.post('/api/project/open', async (req, res) => {
     const { path } = OpenProjectRequest.parse(req.body)
-    res.json({ project: await project.open(path) })
+    // The `hackmango` command may hand over a folder outside home; a web page may not.
+    const fromTerminal = await isTerminalToken(config.dir, req.get(TERMINAL_TOKEN_HEADER))
+    res.json({ project: await project.open(path, { fromTerminal }) })
   })
 
   // Not in the spec's list: the Blueprint stub and the sidebar read the handoff back.

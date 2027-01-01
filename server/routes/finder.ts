@@ -126,6 +126,11 @@ export function finderRoutes(project: ProjectState, config: ConfigStore, finder:
     res.json({ run: await finder.cancel(root, meta.id) })
   })
 
+  r.post('/api/finder/runs/:id/finish', async (req, res) => {
+    const { root, meta } = await requireRun(req)
+    res.json({ run: await finder.finish(root, meta.id) })
+  })
+
   r.post('/api/finder/runs/:id/resume', async (req, res) => {
     const { root, meta } = await requireRun(req)
     res.json({ run: await finder.resume(root, meta.id) })

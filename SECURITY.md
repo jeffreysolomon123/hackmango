@@ -9,7 +9,7 @@ You should hear back within a week. Fixes go into the latest release; please giv
 ## How HackMango is meant to be safe
 
 - The server binds to `127.0.0.1` only and refuses requests whose `Host` is not local or whose `Origin` is not HackMango's own page, so other websites and other machines cannot drive it.
-- It opens project folders only inside your home folder, and never follows a path out of the project through a link.
+- The browser page can open project folders only inside your home folder, or ones you opened before. Only the `hackmango` command, run by you in a terminal, can open a folder elsewhere; it proves itself with a token in `~/.hackmango`. HackMango never follows a path out of the project through a link.
 - It has no account, no server of its own and no telemetry. Your coding agent talks to its own service as it normally would.
 - The coding agent runs with the access level you choose in Settings, and it is told to stay inside the project folder.
 

@@ -3,15 +3,19 @@
 
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
 import type { Milestone } from '../../shared/blueprint/schemas'
-import type { BuildResponse, BuildState } from '../../shared/build/schemas'
+import type { BuildResponse, BuildState, Preview } from '../../shared/build/schemas'
 import { EMPTY_VIEW, reduceView } from '../pages/build/view'
 import { api, errorMessage } from './api'
 
 export const buildApi = {
   get: (after: number, run: string) => api<BuildResponse>('GET', `/api/build?after=${after}&run=${encodeURIComponent(run)}`),
-  start: () => api<{ state: BuildState }>('POST', '/api/build/start', {}),
+  /** `model` null = the agent's standard model. */
+  start: (model: string | null, stops: boolean) => api<{ state: BuildState }>('POST', '/api/build/start', { model, stops }),
+  preview: () => api<{ preview: Preview | null }>('GET', '/api/build/preview'),
+  startPreview: () => api<{ preview: Preview | null }>('POST', '/api/build/preview/start', {}),
+  stopPreview: () => api<{ preview: Preview | null }>('POST', '/api/build/preview/stop', {}),
   pause: () => api<{ state: BuildState | null }>('POST', '/api/build/pause', {}),
-  note: (text: string) => api<{ state: BuildState }>('POST', '/api/build/note', { text }),
+  ask: (text: string) => api<{ state: BuildState }>('POST', '/api/build/ask', { text }),
 }
 
 const POLL_MS = 700
@@ -20,6 +24,8 @@ const TYPE_MS = 50
 /** The build of the open project's blueprint, kept live while it runs. `key` changes with the blueprint. */
 export function useBuild(enabled: boolean, key: string, milestones: Milestone[]) {
   const [state, setState] = useState<BuildState | null>(null)
+  const [defaultModel, setDefaultModel] = useState('sonnet')
+  const [answering, setAnswering] = useState<string[]>([])
   const [loaded, setLoaded] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [view, dispatch] = useReducer(reduceView, EMPTY_VIEW)
@@ -51,8 +57,10 @@ export function useBuild(enabled: boolean, key: string, milestones: Milestone[])
       dispatch({ type: 'events', events: res.events, milestones: plan.current, instant: c.first })
       cursor.current = { run, next: res.next, first: false }
       setState(res.state)
+      setDefaultModel(res.defaultModel)
+      setAnswering(res.answering)
       setError(null)
-      if (res.state?.status === 'running') timer.current = window.setTimeout(load, POLL_MS)
+      if (res.state?.status === 'running' || res.answering.length) timer.current = window.setTimeout(load, POLL_MS)
     } catch (e) {
       if (f.closed) return
       setError(errorMessage(e))
@@ -97,10 +105,10 @@ export function useBuild(enabled: boolean, key: string, milestones: Milestone[])
     },
     [load],
   )
-  const start = useCallback(() => act(buildApi.start), [act])
+  const start = useCallback((model: string | null, stops: boolean) => act(() => buildApi.start(model, stops)), [act])
   const pause = useCallback(() => act(buildApi.pause), [act])
-  const note = useCallback((text: string) => act(() => buildApi.note(text)), [act])
+  const ask = useCallback((text: string) => act(() => buildApi.ask(text)), [act])
   const open = useCallback((path: string) => dispatch({ type: 'open', path }), [])
 
-  return { state, view, error, loading: enabled && !loaded, start, pause, note, open }
+  return { state, defaultModel, answering, view, error, loading: enabled && !loaded, start, pause, ask, open }
 }

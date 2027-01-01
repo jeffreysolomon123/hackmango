@@ -164,12 +164,12 @@ describe('deck', () => {
     // The team moved the title on slide 1 before asking for a change.
     const moved = { ...first, slides: first.slides.map((sl, i) => (i === 0 ? { ...sl, elements: sl.elements.map((e) => ({ ...e, x: e.x + 1 })) } : sl)) }
     await s.call('POST', '/api/deck/save', { deck: moved })
-    await s.call('POST', '/api/deck/chat', { message: 'Sharpen the opening and add an ask' })
+    await s.call('POST', '/api/deck/chat', { message: 'Sharpen the opening and add an ask', slideId: first.slides[1].id })
     const c = await answered()
     const edit = c.messages.at(-1)!.edit!
     expect(edit.slides).not.toBeNull()
     const prompt = s.adapter.calls.filter((x) => x.tag === 'deck:chat').at(-1)!.prompt
-    expect(prompt).toContain(first.slides[1].id)
+    expect(prompt).toContain(`<open_slide>\n${first.slides[1].id}\n</open_slide>`)
 
     const next = applyDeckEdit(Deck.parse(moved), edit)
     expect(next.slides).toHaveLength(first.slides.length + 1)

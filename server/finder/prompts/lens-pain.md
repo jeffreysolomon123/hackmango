@@ -8,4 +8,6 @@ Only count a person describing their own problem. Product launches ("Show HN: â€
 {{subAreas}}
 </sub_areas>
 
+{{searchBudget}}
+
 {{evidenceSchema}}

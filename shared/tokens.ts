@@ -44,10 +44,10 @@ export function kindOfTag(tag: string): CallKind | null {
 export const BASELINE_TOKENS: Record<CallKind, number> = {
   context: 60_000,
   searchspace: 30_000,
-  lens: 140_000,
+  lens: 110_000,
   generate: 40_000,
   dedupe: 35_000,
-  novelty: 110_000,
+  novelty: 65_000,
   judge: 35_000,
   finalize: 45_000,
   chat: 40_000,

@@ -125,7 +125,7 @@ export const NoveltyCheck = z.object({
   ),
   crowdedness: z.number().min(1).max(5), // 1 = empty space, 5 = saturated
   gapNote: z.string(),
-  sharperAngles: z.array(z.string()), // only if crowdedness >= 4
+  sharperAngles: z.array(z.string()).default([]), // only if crowdedness >= 4, so agents often leave it out
 })
 export type NoveltyCheck = z.infer<typeof NoveltyCheck>
 
@@ -268,6 +268,8 @@ export const RunMeta = z.object({
   ownerId: z.string().nullable(),
   /** The user approved the parsed hackathon context (the Stage 1 gate). */
   contextConfirmed: z.boolean().default(false),
+  /** The user asked for results from what was found so far: no more research, straight to the write-up. */
+  finishEarly: z.boolean().default(false),
   /** Human-readable reason for the current status (failed, interrupted, zero results…). */
   message: z.string().nullable().default(null),
   /** Machine-readable reason, so the UI can show the right state. */
@@ -291,6 +293,8 @@ export const FinderEvent = z.discriminatedUnion('type', [
   z.object({ ...base, type: z.literal('run_done') }),
   z.object({ ...base, type: z.literal('run_failed'), message: z.string() }),
   z.object({ ...base, type: z.literal('run_cancelled') }),
+  // Not in the spec's list: the user asked for results from what was found so far.
+  z.object({ ...base, type: z.literal('run_finishing') }),
   // Not in the spec's list: recorded when a server restart finds a run with no live process.
   z.object({ ...base, type: z.literal('run_interrupted'), reason: z.string() }),
   // Not in the spec's list: one per agent call, for the cost/debug log (spec §10). Never contains the prompt.

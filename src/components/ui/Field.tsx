@@ -1,5 +1,6 @@
 import {
   useId,
+  useState,
   type InputHTMLAttributes,
   type ReactNode,
   type SelectHTMLAttributes,
@@ -33,6 +34,50 @@ export function Input({ icon: Icon, invalid, inputSize = 'md', mono, force, clas
         data-force={force}
         {...rest}
       />
+    </div>
+  )
+}
+
+/** ISO date-time → the local "YYYY-MM-DDTHH:mm" a datetime-local input takes; '' when it is not a date. */
+function toLocalInput(iso: string | null) {
+  const d = new Date(iso ?? NaN)
+  if (Number.isNaN(d.getTime())) return ''
+  const p = (n: number, len = 2) => String(n).padStart(len, '0')
+  return `${p(d.getFullYear(), 4)}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`
+}
+
+/** A date and time picker in the viewer's time zone. Reads and gives back ISO strings; null when cleared. */
+export function DateTimeInput({
+  value,
+  onChange,
+  ...rest
+}: Omit<InputProps, 'value' | 'onChange' | 'type' | 'icon'> & { value: string | null; onChange: (iso: string | null) => void }) {
+  // Kept as typed: turning a half-typed year into a date and back would fight the keyboard.
+  const [text, setText] = useState(() => toLocalInput(value))
+  const unreadable = value && !text && Number.isNaN(Date.parse(value))
+  return (
+    <div>
+      <Input
+        {...rest}
+        type="datetime-local"
+        max="9999-12-31T23:59"
+        value={text}
+        onChange={(e) => {
+          setText(e.target.value)
+          const d = new Date(e.target.value)
+          onChange(Number.isNaN(d.getTime()) ? null : d.toISOString())
+        }}
+        onClick={(e) => {
+          try {
+            e.currentTarget.showPicker()
+          } catch {
+            /* not supported here: the field can still be typed in */
+          }
+        }}
+      />
+      <p className="mt-1 text-xs text-fg-3">
+        {unreadable ? `The page says "${value}". Pick the date and time.` : `Your time zone (${Intl.DateTimeFormat().resolvedOptions().timeZone})`}
+      </p>
     </div>
   )
 }

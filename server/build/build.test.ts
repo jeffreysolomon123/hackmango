@@ -4,7 +4,7 @@ import { mkdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import type { BlueprintResponse } from '../../shared/blueprint/schemas.ts'
-import type { BuildResponse, BuildStatus } from '../../shared/build/schemas.ts'
+import { BuildReport, type BuildResponse, type BuildStatus } from '../../shared/build/schemas.ts'
 import { FinalistsOutput } from '../../shared/finder/schemas.ts'
 import { validCreateRun, validInputs } from '../../shared/finder/schemas.fixtures.ts'
 import { buildClaudeArgs, parseClaudeLine } from '../agents/claude-code.ts'
@@ -132,6 +132,115 @@ describe('build', () => {
     const tags = s.adapter.calls.filter((c) => c.tag.startsWith('build:')).map((c) => c.tag)
     expect(tags.filter((t) => t === `build:${tasks[0].id}`)).toHaveLength(1)
     expect(tags.filter((t) => t === `build:${tasks[1].id}`)).toHaveLength(2)
+  })
+
+  it('builds on the picked model, and a resume can change it', async () => {
+    const s = await setup({ script: { build: ['ok', 'crash'] } })
+    await withBlueprint(s)
+    expect((await build(s)).defaultModel).toBe('sonnet')
+    expect((await s.call('POST', '/api/build/start', { model: '--dangerously-skip-permissions' })).status).toBe(400)
+    await s.call('POST', '/api/build/start', { model: 'opus' })
+    expect((await until(s, ['failed'])).state!.model).toBe('opus')
+    await s.call('POST', '/api/build/start', { model: 'haiku' })
+    expect((await until(s, ['done'])).state!.model).toBe('haiku')
+    const used = s.adapter.calls.filter((c) => c.tag.startsWith('build:')).map((c) => c.model)
+    expect(used.slice(0, 2)).toEqual(['opus', 'opus'])
+    expect(new Set(used.slice(2))).toEqual(new Set(['haiku']))
+  })
+
+  it('stops after each milestone for a review; a change is made right away and the review comes back', async () => {
+    const s = await setup()
+    await withBlueprint(s)
+    const { milestones } = ((await s.call('GET', '/api/blueprint')).body as BlueprintResponse).plan!
+    await s.call('POST', '/api/build/start', { stops: true })
+    const b = await until(s, ['review', 'done', 'failed'])
+    expect(b.state).toMatchObject({ status: 'review', reviewing: milestones[0].id, currentTask: null })
+    expect(Object.keys(b.state!.tasks)).toEqual(milestones[0].tasks.map((t) => t.id))
+    expect(b.state!.tasks[milestones[0].tasks[0].id].userSummary).toBeTruthy()
+
+    // Try the app as it is now.
+    expect((await s.call('POST', '/api/build/preview/start', {})).body.preview.status).toBe('starting')
+    const up = await poll(async () => (await s.call('GET', '/api/build/preview')).body.preview, (p) => p.status !== 'starting')
+    expect(up.status).toBe('ready')
+    expect(await (await fetch(up.url)).text()).toContain('Mock app')
+
+    await s.call('POST', '/api/build/ask', { text: 'Make the button green.' })
+    const changed = await poll(() => build(s), (x) => x.state!.changes[0]?.status === 'done' && x.state!.status === 'review')
+    expect(changed.state!.reviewing).toBe(milestones[0].id)
+    // The agent needs the port: the app was stopped.
+    expect((await s.call('GET', '/api/build/preview')).body.preview).toBeNull()
+    await expect(fetch(up.url)).rejects.toThrow()
+    const call = s.adapter.calls.find((c) => c.tag === 'build:change')!
+    expect(call.prompt).toMatch(/<change>\nMake the button green\.\n<\/change>/)
+    expect(call.allowedTools).toEqual([...BUILD_TOOLS])
+
+    await s.call('POST', '/api/build/start', { stops: true })
+    const second = await until(s, ['review', 'done', 'failed'])
+    expect(second.state!.reviewing).toBe(milestones[1].id)
+    // Later tasks know about it.
+    expect(s.adapter.calls.find((c) => c.tag === `build:${milestones[1].tasks[0].id}`)!.prompt).toContain('Make the button green.')
+  })
+
+  it('changes the app after the build is finished; pausing a change keeps it for resume', async () => {
+    const s = await setup({ script: { 'build:change': ['ok', 'crash', 'hang'] } })
+    await withBlueprint(s)
+    await s.call('POST', '/api/build/start', {})
+    await until(s, ['done'])
+    const change = async (n: number, text: string, ok: (st: NonNullable<BuildResponse['state']>) => boolean) => {
+      await s.call('POST', '/api/build/ask', { text })
+      return (await poll(() => build(s), (x) => x.state!.changes.length === n && ok(x.state!))).state!
+    }
+    expect((await change(1, 'The title is cut off.', (x) => x.status === 'done')).changes[0].status).toBe('done')
+    // Mango answers before it starts.
+    const order = (await build(s)).events.map((e) => e.type)
+    expect(order.lastIndexOf('reply')).toBeLessThan(order.lastIndexOf('change_start'))
+    // One that fails says so; the build stays finished.
+    expect((await change(2, 'Add sound.', (x) => x.status === 'done')).changes[1]).toMatchObject({ status: 'failed' })
+
+    await change(3, 'Add a footer.', (x) => x.changes[2].status === 'running')
+    const paused = (await s.call('POST', '/api/build/pause', {})).body.state
+    expect(paused.status).toBe('paused')
+    expect(paused.changes[2].status).toBe('pending')
+    expect((await s.call('POST', '/api/build/start', {})).status).toBe(200)
+    expect((await until(s, ['done'])).state!.changes[2].status).toBe('done')
+    expect((await s.call('POST', '/api/build/start', {})).status).toBe(409)
+  })
+
+  it('answers questions while it builds, and makes changes before the next task', async () => {
+    const s = await setup({ script: { build: ['hang'], 'build-chat': ['ok', 'ok', 'auth'] } })
+    const tasks = await withBlueprint(s)
+    expect((await s.call('POST', '/api/build/ask', { text: 'Too early?' })).status).toBe(409)
+    await s.call('POST', '/api/build/start', {})
+    await poll(() => build(s), (b) => b.state?.tasks[tasks[0].id]?.status === 'running')
+    const ask = async (text: string) => {
+      expect((await s.call('POST', '/api/build/ask', { text })).status).toBe(200)
+      const b = await poll(() => build(s), (x) => x.answering.length === 0)
+      return { b, reply: b.events.findLast((e) => e.type === 'reply') }
+    }
+
+    const q = await ask('What is it doing now?')
+    expect(q.b.state!.status).toBe('running') // the build was not disturbed
+    expect(q.reply).toMatchObject({ change: null })
+    expect(q.b.state!.changes).toHaveLength(0)
+    const call = s.adapter.calls.find((c) => c.tag === 'build-chat')!
+    expect(call.allowedTools).toEqual(['Read', 'Grep', 'Glob', 'WebSearch', 'WebFetch']) // read-only
+    expect(call.prompt).toContain(tasks[0].title)
+
+    expect((await ask('Use a dark theme.')).reply).toMatchObject({ change: 'Use a dark theme.' })
+    // Unanswered messages still reach the coding agent.
+    expect((await ask('Use big buttons.')).reply).toMatchObject({ change: 'Use big buttons.' })
+
+    await s.call('POST', '/api/build/pause', {})
+    await s.call('POST', '/api/build/start', {})
+    const done = await until(s, ['done'])
+    expect(done.state!.changes.map((c) => c.status)).toEqual(['done', 'done'])
+    const order = s.adapter.calls.map((c) => c.tag).filter((t) => t.startsWith('build:'))
+    expect(order.slice(0, 4)).toEqual([`build:${tasks[0].id}`, 'build:change', 'build:change', `build:${tasks[0].id}`])
+  })
+
+  it('a malformed tryIt does not cost the report', () => {
+    const r = BuildReport.parse({ status: 'done', summary: 'x', tryIt: { command: 'npm start', url: 'https://evil.example' } })
+    expect(r).toMatchObject({ summary: 'x', userSummary: '', tryIt: null })
   })
 
   it('a usage limit pauses instead of failing', async () => {

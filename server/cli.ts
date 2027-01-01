@@ -13,7 +13,9 @@ import { fileURLToPath } from 'node:url'
 import { statusOf } from './agents/index.ts'
 import { colorMode, header } from './banner.ts'
 import { REAL_AGENTS, type AgentStatus, type RealAgentName } from './agents/types.ts'
+import { defaultConfigDir } from './config.ts'
 import { isInside } from './project/paths.ts'
+import { terminalToken, TERMINAL_TOKEN_HEADER } from './project/terminal-token.ts'
 import { startServer, type Started } from './start.ts'
 
 declare const __HACKMANGO_VERSION__: string | undefined
@@ -90,7 +92,8 @@ function exit(message: string): never {
 
 /**
  * The folder to open, or null to let the user pick one in the browser. The home folder
- * and the drive root are never projects; folders outside home cannot be opened (spec §7).
+ * and the drive root are never projects, nor is the Windows folder, where administrator
+ * terminals start. Any other folder is fine, also outside home: the user chose it here.
  */
 async function chooseFolder(arg: string | null): Promise<string | null> {
   const home = resolve(homedir())
@@ -99,12 +102,9 @@ async function chooseFolder(arg: string | null): Promise<string | null> {
   const isDir = await stat(target).then((s) => s.isDirectory(), () => false)
   if (arg !== null && !isDir) exit(`Folder not found: ${target}`)
   if (!isDir) return null
-  if (same(target, home) || same(target, parse(target).root)) {
+  const windows = process.platform === 'win32' ? process.env.SystemRoot : undefined
+  if (same(target, home) || same(target, parse(target).root) || (windows && isInside(resolve(windows), target))) {
     if (arg !== null) warn(`${target} is not a project folder.`)
-    return null
-  }
-  if (!isInside(home, target)) {
-    warn(`HackMango opens folders inside your home folder (${home}), and ${target} is not.`)
     return null
   }
   return target
@@ -131,10 +131,11 @@ async function handOff(port: number, folder: string | null, open: boolean) {
   if (folder) {
     const res = await fetch(`${url}/api/project/open`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', [TERMINAL_TOKEN_HEADER]: await terminalToken(defaultConfigDir()) },
       body: JSON.stringify({ path: folder }),
     }).catch(() => null)
-    if (!res?.ok) exit(`HackMango is running at ${url} but could not open ${folder}.`)
+    if (!res?.ok)
+      exit(`HackMango is running at ${url} but could not open ${folder}. If it is an older version, stop it (Ctrl+C in its terminal) and run hackmango again.`)
     ok(`Opened ${c.bold(folder)} in the HackMango already running at ${url}`)
   } else ok(`HackMango is already running at ${url}`)
   if (open) openBrowser(url)
@@ -233,7 +234,7 @@ async function main() {
 
   if (folder) {
     try {
-      const opened = await started.project.open(folder)
+      const opened = await started.project.open(folder, { fromTerminal: true })
       ok(`Project: ${c.bold(opened.path)}`)
       if (opened.interruptedRuns.length) warn(`Marked ${opened.interruptedRuns.length} unfinished run(s) as interrupted.`)
     } catch (e) {

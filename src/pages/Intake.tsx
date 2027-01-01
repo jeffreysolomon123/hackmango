@@ -4,7 +4,7 @@ import { AlertTriangle, ArrowRight, Check, CircleCheck, FileSearch, Link2, Loade
 import type { HackathonContext } from '../../shared/finder/schemas'
 import type { IntakeState } from '../../shared/intake/schemas'
 import { useShell } from '../components/shell/shell-context'
-import { Button, Callout, DetailsToggle, EmptyState, Input, Skeleton, Textarea, Truncate } from '../components/ui'
+import { Button, Callout, DateTimeInput, DetailsToggle, EmptyState, Input, Skeleton, Textarea, Truncate } from '../components/ui'
 import { cn } from '../lib/cn'
 import { formatDuration, useTicker } from '../lib/finder-api'
 import { useIntake } from '../lib/intake-api'
@@ -28,7 +28,7 @@ export default function Intake() {
       <header>
         <p className="label">Step 1 · Details</p>
         <h1 className="mt-2 text-xl font-bold tracking-tight">Your hackathon</h1>
-        <p className="mt-2 max-w-[60ch] text-base text-fg-2">Paste the hackathon page. HackMango reads the rules once, you check them, and every later step works from them.</p>
+        <p className="mt-2 max-w-[60ch] text-base text-fg-2">Paste the page once. Every idea, plan and pitch is shaped by its rules and judging criteria.</p>
       </header>
 
       {!folder ? (
@@ -306,7 +306,12 @@ function Details({ initial, confirmed, onConfirm }: { initial: Ctx; confirmed: b
         <Panel title="Event">
           <dl className="divide-y divide-line">
             <Row label="Name" value={ctx.name} onChange={(v) => set('name', v.trim() || ctx.name)} />
-            <Row label="Deadline" value={ctx.deadline ?? ''} display={formatDeadline(ctx.deadline)} placeholder="not found" onChange={(v) => set('deadline', v.trim() || null)} />
+            <div className="grid grid-cols-[96px_minmax(0,1fr)] items-start gap-x-3 py-2">
+              <dt className="pt-1.5 text-sm text-fg-3">Deadline</dt>
+              <dd className="min-w-0">
+                <DateTimeInput inputSize="sm" value={ctx.deadline} onChange={(v) => set('deadline', v)} aria-label="Deadline" />
+              </dd>
+            </div>
             <Row label="Team size" value={ctx.teamLimits ?? ''} placeholder="not found" onChange={(v) => set('teamLimits', v.trim() || null)} />
           </dl>
           <p className="mt-4 text-xs font-semibold text-fg-3">Theme</p>
@@ -390,14 +395,7 @@ function Details({ initial, confirmed, onConfirm }: { initial: Ctx; confirmed: b
           </Panel>
 
           <Panel title="Submission requirements" meta={ctx.submissionRequirements.length ? undefined : 'none found'}>
-            <ul className="divide-y divide-line">
-              {ctx.submissionRequirements.map((r, i) => (
-                <li key={i} className="group flex items-start justify-between gap-3 py-2 text-sm">
-                  <span className="min-w-0">{r}</span>
-                  <RemoveButton label="Remove requirement" onClick={() => set('submissionRequirements', ctx.submissionRequirements.filter((_, j) => j !== i))} />
-                </li>
-              ))}
-            </ul>
+            <Requirements items={ctx.submissionRequirements} onChange={(v) => set('submissionRequirements', v)} />
           </Panel>
 
           {ctx.providedProblemStatements.length > 0 && (
@@ -425,11 +423,60 @@ function Details({ initial, confirmed, onConfirm }: { initial: Ctx; confirmed: b
   )
 }
 
-function formatDeadline(iso: string | null) {
-  if (!iso) return null
-  const t = Date.parse(iso)
-  if (Number.isNaN(t)) return iso
-  return new Date(t).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+/** What to submit: each line can be edited or deleted, and new ones added at the end. */
+function Requirements({ items, onChange }: { items: string[]; onChange: (v: string[]) => void }) {
+  /** The line being edited; items.length is a new one. */
+  const [editing, setEditing] = useState<number | null>(null)
+  const [draft, setDraft] = useState('')
+  const open = (i: number) => (setDraft(items[i] ?? ''), setEditing(i))
+  const save = () => {
+    const text = draft.trim()
+    // An emptied line keeps its old text: deleting has its own button.
+    if (text && editing !== null) onChange(editing === items.length ? [...items, text] : items.map((r, j) => (j === editing ? text : r)))
+    setEditing(null)
+  }
+  const editor = (label: string) => (
+    <Textarea
+      rows={2}
+      value={draft}
+      autoFocus
+      aria-label={label}
+      placeholder="e.g. Demo video under 3 minutes"
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={save}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') setEditing(null)
+        else if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+          e.preventDefault()
+          save()
+        }
+      }}
+      className="text-sm"
+    />
+  )
+  return (
+    <>
+      <ul className="divide-y divide-line">
+        {items.map((r, i) => (
+          <li key={i} className="py-2 text-sm">
+            {editing === i ? (
+              editor('Edit requirement')
+            ) : (
+              <div className="flex items-start justify-between gap-3">
+                <span className="min-w-0 pt-1 break-words">{r}</span>
+                <span className="flex shrink-0">
+                  <Button size="sm" variant="ghost" iconOnly icon={Pencil} aria-label={`Edit requirement: ${r}`} onClick={() => open(i)} />
+                  <Button size="sm" variant="ghost" iconOnly icon={Trash2} aria-label={`Delete requirement: ${r}`} onClick={() => onChange(items.filter((_, j) => j !== i))} />
+                </span>
+              </div>
+            )}
+          </li>
+        ))}
+        {editing === items.length && <li className="py-2">{editor('New requirement')}</li>}
+      </ul>
+      {editing !== items.length && <AddButton onClick={() => open(items.length)}>Add requirement</AddButton>}
+    </>
+  )
 }
 
 /* ================================================================ small parts */
@@ -524,7 +571,6 @@ function EditableText({
 function Row({
   label,
   value,
-  display,
   placeholder,
   mono,
   readOnly,
@@ -532,7 +578,6 @@ function Row({
 }: {
   label: string
   value: string
-  display?: string | null
   placeholder?: string
   mono?: boolean
   readOnly?: boolean
@@ -558,7 +603,7 @@ function Row({
             <Button size="sm" variant="ghost" iconOnly icon={X} aria-label="Cancel" onClick={() => setEditing(false)} />
           </form>
         ) : value ? (
-          <Truncate text={display ?? value} mono={mono} className={mono ? 'text-xs' : 'text-sm'} />
+          <Truncate text={value} mono={mono} className={mono ? 'text-xs' : 'text-sm'} />
         ) : (
           <span className="text-sm text-fg-3">{placeholder}</span>
         )}

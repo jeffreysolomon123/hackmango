@@ -35,6 +35,8 @@ export function buildClaudeArgs(opts: Pick<AgentRunOptions, 'model' | 'allowedTo
   // `--tools ""` means no tools at all (used by stages that need no web access).
   args.push('--tools', tools)
   if (tools) args.push('--allowedTools', tools)
+  // Research calls never use the user's MCP servers, so don't load them (and their instructions) every time.
+  if ((opts.access ?? 'research') === 'research') args.push('--strict-mcp-config')
   args.push('--permission-mode', 'dontAsk', '--no-session-persistence')
   for (const f of FORBIDDEN_FLAGS)
     if (args.some((a) => a.includes(f))) throw new AgentCallError('other', `Refusing to pass ${f} to an agent.`)

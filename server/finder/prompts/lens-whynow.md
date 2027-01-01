@@ -6,4 +6,6 @@ Find 6-10 changes from the last 12 months relevant to the search space below: ne
 {{searchSpace}}
 </search_space>
 
+{{searchBudget}}
+
 {{evidenceSchema}}

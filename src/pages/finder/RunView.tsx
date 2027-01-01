@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { AlertTriangle, Check, CircleSlash, Square, X } from 'lucide-react'
+import { AlertTriangle, Check, CircleSlash, FastForward, Square, X } from 'lucide-react'
 import { STAGE_IDS, type EvidenceItem, type RunMeta, type StageId, type StageStatus } from '../../../shared/finder/schemas'
 import { estimatePlan } from '../../../shared/finder/plan'
 import { finderCalls } from '../../../shared/tokens'
@@ -45,6 +45,8 @@ function feedLine(e: LoggedEvent): { text: string; mono?: string; tone?: 'err' |
       return { text: ev.reason, tone: 'warn' }
     case 'run_failed':
       return { text: ev.message, tone: 'err' }
+    case 'run_finishing':
+      return { text: 'Finishing with what was found so far', tone: 'warn' }
     case 'run_cancelled':
       return { text: 'Cancelled', tone: 'warn' }
     case 'run_done':
@@ -54,10 +56,11 @@ function feedLine(e: LoggedEvent): { text: string; mono?: string; tone?: 'err' |
   }
 }
 
-export function RunView({ run, events, onCancel }: { run: RunMeta; events: LoggedEvent[]; onCancel: () => Promise<void> }) {
+export function RunView({ run, events, onCancel, onFinish }: { run: RunMeta; events: LoggedEvent[]; onCancel: () => Promise<void>; onFinish: () => Promise<void> }) {
   const live = run.status === 'running'
   const now = useTicker(live)
   const [cancelling, setCancelling] = useState(false)
+  const [finishing, setFinishing] = useState(false)
   const [open, setOpen] = useState<EvidenceItem | null>(null)
   const feedEnd = useRef<HTMLLIElement>(null)
 
@@ -115,6 +118,25 @@ export function RunView({ run, events, onCancel }: { run: RunMeta; events: Logge
           <span className="font-bold text-fg">{evidence.length}</span> evidence · <span className="font-bold text-fg">{candidates}</span> candidates
         </span>
         <div className="flex-1" />
+        {live && run.finishEarly && <span className="text-sm text-fg-2">Finishing with what was found…</span>}
+        {live && !run.finishEarly && evidence.length > 0 && current !== 'finalize' && (
+          <Button
+            size="sm"
+            icon={FastForward}
+            loading={finishing}
+            title="Stops the research now and builds your results from what was found so far"
+            onClick={async () => {
+              setFinishing(true)
+              try {
+                await onFinish()
+              } finally {
+                setFinishing(false)
+              }
+            }}
+          >
+            Finish with what I have
+          </Button>
+        )}
         {live && (
           <Button
             size="sm"

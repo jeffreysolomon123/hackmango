@@ -13,4 +13,6 @@ In the same json object as the items below, also include:
 "whiteSpace": string[]    // underbuilt areas
 ```
 
+{{searchBudget}}
+
 {{evidenceSchema}}

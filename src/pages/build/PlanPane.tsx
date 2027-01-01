@@ -116,7 +116,7 @@ function PlanList({ milestones, state }: { milestones: Milestone[]; state: Build
 
 function FileList({ view, onOpen }: { view: View; onOpen: (path: string) => void }) {
   const paths = [...view.order].sort((a, b) => a.localeCompare(b))
-  if (!paths.length) return <p className="px-3 py-3 text-sm text-fg-3">Files appear here as the agent writes them.</p>
+  if (!paths.length) return <p className="px-3 py-3 text-sm text-fg-3">Files appear here as Mango writes them.</p>
   return (
     <ul className="py-2">
       {paths.map((path) => {

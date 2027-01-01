@@ -43,7 +43,7 @@ No account and no API key: HackMango works through your agent's own login.
 | <img src="docs/images/idea.webp" width="420" alt="Idea step" /> | **02 · Idea: three problems worth building, best first.**<br />One recommended problem and two alternatives, each backed by real complaints, sponsor gaps and past projects, checked for novelty and ranked in a judged tournament. Talk any of them through and rework it. |
 | <img src="docs/images/plan.webp" width="420" alt="Plan step" /> | **03 · Plan: a blueprint your agent can follow.**<br />How you win, what you build and what you skip: an architecture diagram, the stack and milestones you can demo, split into tasks. Saved as `BLUEPRINT.md` in your repo. |
 | <img src="docs/images/build.webp" width="420" alt="Build step" /> | **04 · Build: your coding agent builds it, task by task.**<br />Watch it work through the plan in your project folder: every file it writes and every test it runs. It stops at each milestone; pause it, or leave it a note for the next task. |
-| <img src="docs/images/deck.webp" width="420" alt="Deck step" /> | **05 · Deck: a pitch that fits the time limit.**<br />Slides and a demo script, drafted from your plan, in an editor that times every line. Get feedback from the coach, present full screen, or export a PDF. |
+| <img src="docs/images/deck.webp" width="420" alt="Deck step" /> | **05 · Deck: a pitch that fits the time limit.**<br />Slides and a demo script, drafted from your plan, in an editor that times every line. Edit it by hand or by chat, present full screen, or export a PDF. |
 
 Skip any step you have already done, or do it by chatting with Mango.
 
@@ -80,13 +80,13 @@ hackmango [folder] [options]
 | `<project>/BLUEPRINT.md` | The plan, for you and your agent. |
 | `~/.hackmango/config.json` | App settings: recent projects, the agent and its models. |
 
-HackMango has no server of its own. It runs on `127.0.0.1` and only accepts requests from your machine; your agent talks to its own service as it normally would. Project folders must be inside your home folder.
+HackMango has no server of its own. It runs on `127.0.0.1` and only accepts requests from your machine; your agent talks to its own service as it normally would. In the browser you can pick folders inside your home folder; to use one anywhere else, run `hackmango` in it.
 
 ## Troubleshooting
 
 - **"No coding agent found"**: install one and log in once by running it in a terminal (`claude` or `codex`). Or try `hackmango --mock`.
 - **The agent is installed but not logged in**: run it once in a terminal to log in, then start HackMango again.
-- **Your project is on another drive or outside your home folder**: HackMango only opens folders inside your home folder; move the project there.
+- **Your project is on another drive or outside your home folder**: run `hackmango` in that folder. The browser's folder picker only reaches folders inside your home folder, plus recent projects.
 - **A port is in use**: HackMango moves to the next free port, or pass `--port <n>`.
 
 ## Development

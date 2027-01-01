@@ -57,14 +57,25 @@ function descriptionOf(f: Finalist, cand?: ProblemCandidate) {
 
 /* ------------------------------------------------------------------ small pieces */
 
+/** What the 1-5 crowdedness score means. Ideas at 4-5 only survive the novelty check with a sharper angle. */
+const NOVELTY_WORDS = ['', 'almost nothing like it', 'few similar projects', 'some competition', 'crowded, with a sharper angle', 'crowded, with a sharper angle']
+const noveltyWords = (crowdedness: number) => NOVELTY_WORDS[Math.round(crowdedness)]
+const NOT_CHECKED = 'novelty not checked'
+
+/** The line above the cards. A run finished early may hold ideas nobody checked, so it never says they passed. */
+function summaryLine(total: number, checked: number, early: boolean) {
+  const ideas = `${total} idea${total === 1 ? '' : 's'}`
+  if (early) return `Finished early: ${ideas} from what was found, ${checked === total ? 'all' : checked || 'none'} checked for novelty.`
+  return total === 1 ? '1 idea passed the novelty check.' : `${ideas} passed the novelty check. Here are the strongest, best first.`
+}
+
 /** Crowdedness 1-5 as five segments; fewer filled = emptier space (good). */
 function Crowdedness({ value }: { value: number }) {
-  const words = ['', 'empty space', 'room to move', 'some competition', 'crowded', 'saturated']
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex items-baseline justify-between gap-3">
         <span className="text-xs text-fg-3">crowdedness</span>
-        <span className="text-xs text-fg-3">{words[value]}</span>
+        <span className="text-xs text-fg-3">{noveltyWords(value)}</span>
       </div>
       <div className="flex items-center gap-3">
         <div className="sectors flex-1" role="meter" aria-valuemin={1} aria-valuemax={5} aria-valuenow={value} aria-label="Crowdedness">
@@ -112,6 +123,7 @@ function FinalistCard({
   evidence,
   hours,
   best,
+  total,
   glow,
   chosen,
   busy,
@@ -125,6 +137,8 @@ function FinalistCard({
   evidence: EvidenceItem[]
   hours: number
   best: boolean
+  /** How many ideas passed the novelty check in this run. */
+  total: number
   glow: string
   chosen: boolean
   busy: boolean
@@ -139,10 +153,10 @@ function FinalistCard({
     <article className={cn('glow-card', best ? 'p-7' : 'p-5')} style={{ '--glow': glow } as CSSProperties} aria-labelledby={`${id}-h`}>
       {best ? (
         <p className="flex items-center gap-2 text-xs font-medium text-brand">
-          <Award size={14} strokeWidth={1.75} aria-hidden /> Best of the three
+          <Award size={14} strokeWidth={1.75} aria-hidden /> Top pick{total > 1 ? ` of ${total}` : ''} · {check ? noveltyWords(f.crowdedness) : NOT_CHECKED}
         </p>
       ) : (
-        <p className="text-xs text-fg-3">Alternative #{f.rank}</p>
+        <p className="text-xs text-fg-3">Alternative #{f.rank} · {check ? noveltyWords(f.crowdedness) : NOT_CHECKED}</p>
       )}
 
       <h2 id={`${id}-h`} className={cn('mt-2 tracking-tight', best ? 'text-xl font-black' : 'text-lg font-bold')}>
@@ -181,8 +195,8 @@ function FinalistCard({
         <div id={`${id}-full`} className="mt-5 border-t border-line pt-5">
           {/* the numbers first, in one row */}
           <div className="grid grid-cols-1 gap-6 pb-6 sm:grid-cols-3">
-            <Crowdedness value={f.crowdedness} />
-            <div>
+            {check && <Crowdedness value={f.crowdedness} />}
+            {f.feasibility.hoursNeeded > 0 && <div>
               <p className="text-xs text-fg-3">build time</p>
               <p className="mt-0.5 flex items-baseline gap-2">
                 <span className="text-lg font-bold">{f.feasibility.hoursNeeded}h</span>
@@ -191,7 +205,7 @@ function FinalistCard({
                   {f.feasibility.fitsHoursAvailable ? 'fits' : 'tight'}
                 </span>
               </p>
-            </div>
+            </div>}
             {f.hackathonFit.length > 0 && (
               <div>
                 <p className="text-xs text-fg-3">fit with the judging</p>
@@ -342,7 +356,7 @@ export function Results({ run, outputs, onRun }: { run: RunMeta; outputs: Record
               )}
             </>
           ) : (
-            `Three problems worth building, best first.`
+            summaryLine(candidates.size, [...candidates.keys()].filter((id) => checks.has(id)).length, run.finishEarly)
           )}
         </p>
         <span className="flex items-center gap-2 text-xs text-fg-3">
@@ -377,6 +391,7 @@ export function Results({ run, outputs, onRun }: { run: RunMeta; outputs: Record
             evidence={ev(f.topEvidenceIds)}
             hours={run.inputs.profile.hoursAvailable}
             best={i === 0}
+            total={candidates.size}
             glow={FINALIST_GLOW[i % FINALIST_GLOW.length]}
             chosen={selectedHere === f.candidateId}
             busy={busy === f.candidateId}

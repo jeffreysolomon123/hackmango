@@ -1,6 +1,6 @@
 // Deck chat: the floating chat on the Demo & Deck editor. One saved conversation per
 // deck, in <deck>/chat.json. The agent sees the deck as it is now (words and
-// structure), the strategy and the problem, and may propose an edit. The editor
+// structure), the strategy and the problem, and may edit it. The editor
 // applies the edit to the deck it holds and saves it; the server only records that.
 
 import { randomBytes } from 'node:crypto'
@@ -29,7 +29,7 @@ const forPrompt = (messages: DeckChatMessage[]) =>
   messages.map((m) => ({
     role: m.role === 'user' ? 'team' : 'you',
     text: m.text,
-    ...(m.edit ? { proposedEdit: { summary: m.edit.summary, status: m.edit.appliedAt ? 'applied' : 'not applied' } } : {}),
+    ...(m.edit ? { edit: { summary: m.edit.summary, status: m.edit.appliedAt ? 'in the deck' : 'undone or not applied' } } : {}),
   }))
 
 export class DeckChatService {
@@ -63,7 +63,7 @@ export class DeckChatService {
     const state = (await readJsonIfValid(file, DeckChatState)) ?? emptyDeckChat()
     if (state.status === 'thinking' && !this.active.has(key)) {
       state.status = 'failed'
-      state.error = 'The server stopped before the agent answered. Try again.'
+      state.error = 'The server stopped before Mango answered. Try again.'
       state.activity = []
       await writeJsonAtomic(file, state, DeckChatState)
     }
@@ -75,12 +75,12 @@ export class DeckChatService {
     return this.read(file, key)
   }
 
-  async send(root: string, message: string): Promise<DeckChatState> {
+  async send(root: string, message: string, slideId: string | null = null): Promise<DeckChatState> {
     const w = await this.where(root)
     this.assertIdle(w.key)
     const state = await this.read(w.file, w.key)
     if (state.status === 'failed' && state.messages.at(-1)?.role === 'user') state.messages.pop()
-    state.messages.push({ id: newId('m'), role: 'user', text: message.trim(), at: now(), edit: null })
+    state.messages.push({ id: newId('m'), role: 'user', text: message.trim(), at: now(), slideId, edit: null })
     return this.launch(root, w, state)
   }
 
@@ -122,7 +122,7 @@ export class DeckChatService {
   }
 
   private assertIdle(key: string) {
-    if (this.active.has(key)) throw new HttpError(409, 'conflict', 'The agent is still answering. Wait for it, or stop it.')
+    if (this.active.has(key)) throw new HttpError(409, 'conflict', 'Mango is still answering. Wait for it, or stop it.')
   }
 
   private async launch(root: string, w: Awaited<ReturnType<DeckChatService['where']>>, state: DeckChatState): Promise<DeckChatState> {
@@ -160,6 +160,7 @@ export class DeckChatService {
           deck: json(deckForPrompt(c.deck)),
           conversation: history.length ? json(forPrompt(history)) : '(this is the first message)',
           message: state.messages.at(-1)!.text,
+          openSlide: c.deck.slides.find((s) => s.id === state.messages.at(-1)!.slideId)?.id ?? null,
         }),
         tag: 'deck:chat',
         cwd: root,
@@ -174,14 +175,14 @@ export class DeckChatService {
         },
       })
       const d = r.data.edit
-      state.messages.push({ id: newId('m'), role: 'assistant', text: r.data.reply.trim(), at: now(), edit: d ? { ...d, id: newId('E'), appliedAt: null } : null })
+      state.messages.push({ id: newId('m'), role: 'assistant', text: r.data.reply.trim(), at: now(), slideId: null, edit: d ? { ...d, id: newId('E'), appliedAt: null } : null })
       state.status = 'idle'
       state.error = null
     } catch (e) {
       if (e instanceof StructuredOutputError) await writeFile(join(file, '..', 'chat.raw.txt'), e.raw, 'utf8').catch(() => {})
       const cancelled = ctrl.signal.aborted || (e instanceof AgentCallError && e.kind === 'cancelled')
       state.status = 'failed'
-      state.error = cancelled ? 'Stopped before the agent answered.' : e instanceof HttpError ? e.message : friendly(e)
+      state.error = cancelled ? 'Stopped before Mango answered.' : e instanceof HttpError ? e.message : friendly(e)
     }
     state.activity = []
     await save()

@@ -24,7 +24,7 @@ export const deckApi = {
 /** The deck chat: a saved conversation; edits are applied by the editor, which reports back with mark(). */
 export const deckChatApi = {
   get: () => api<{ chat: DeckChatState }>('GET', '/api/deck/chat'),
-  send: (message: string) => api<{ chat: DeckChatState }>('POST', '/api/deck/chat', { message }),
+  send: (message: string, slideId: string | null) => api<{ chat: DeckChatState }>('POST', '/api/deck/chat', { message, slideId }),
   retry: () => api<{ chat: DeckChatState }>('POST', '/api/deck/chat/retry', {}),
   cancel: () => api<{ chat: DeckChatState }>('POST', '/api/deck/chat/cancel', {}),
   clear: () => api<{ chat: DeckChatState }>('POST', '/api/deck/chat/clear', {}),

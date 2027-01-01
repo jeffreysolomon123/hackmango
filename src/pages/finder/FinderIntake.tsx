@@ -289,7 +289,7 @@ export function FinderIntake({
               </p>
             </div>
             <h2 id="plan-h" className="mt-8 text-sm font-medium">
-              Run plan
+              How your idea gets picked
             </h2>
             <table className="mt-2 w-full border-collapse text-left">
               <tbody>
@@ -325,7 +325,7 @@ export function FinderIntake({
             </Button>
           ) : (
             <Button variant="primary" icon={Play} loading={starting} disabled={!agentReady} onClick={start} className="h-10 px-5">
-              Start run
+              Find my idea
             </Button>
           )}
         </div>
